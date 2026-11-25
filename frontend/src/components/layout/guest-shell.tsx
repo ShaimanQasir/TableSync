@@ -1,0 +1,55 @@
+'use client';
+
+import { BellRing, Receipt, ScrollText, UtensilsCrossed } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import type { ReactNode } from 'react';
+import { Logo } from '@/components/shared/logo';
+import { ThemeToggle } from '@/components/shared/theme-toggle';
+import { ROUTES } from '@/config/routes';
+import { useRealtime } from '@/hooks/use-realtime';
+import { cn } from '@/lib/utils';
+import { useGuestStore } from '@/stores/guest-store';
+
+const TABS = [
+  { href: ROUTES.guest.menu, label: 'Menu', icon: UtensilsCrossed },
+  { href: ROUTES.guest.orders, label: 'Orders', icon: ScrollText },
+  { href: ROUTES.guest.bill, label: 'Bill', icon: Receipt },
+  { href: ROUTES.guest.help, label: 'Help', icon: BellRing },
+] as const;
+
+/** Phone layout: a slim header with the table, and a bottom tab bar for the four things a guest does. */
+export function GuestShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const token = useGuestStore((s) => s.token);
+  const join = useGuestStore((s) => s.join);
+  useRealtime(token, 'guest');
+
+  return (
+    <div className="mx-auto flex min-h-screen w-full max-w-2xl flex-col">
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b bg-background/85 px-4 py-3 backdrop-blur">
+        <Logo compact href={ROUTES.guest.menu} />
+        <div className="min-w-0 flex-1 text-center">
+          <p className="truncate text-sm font-semibold">{join?.restaurant.name}</p>
+          <p className="truncate text-xs text-muted-foreground">Table {join?.table.label}</p>
+        </div>
+        <ThemeToggle />
+      </header>
+      <main className="flex-1 space-y-5 px-4 pb-28 pt-5">{children}</main>
+      <nav aria-label="Guest navigation" className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/90 backdrop-blur">
+        <ul className="mx-auto grid max-w-2xl grid-cols-4">
+          {TABS.map(({ href, label, icon: Icon }) => {
+            const active = pathname === href;
+            return (
+              <li key={href}>
+                <Link href={href} aria-current={active ? 'page' : undefined} className={cn('flex flex-col items-center gap-1 py-2.5 text-xs font-medium text-muted-foreground', active && 'text-primary')}>
+                  <Icon className="size-5" /> {label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </div>
+  );
+}
