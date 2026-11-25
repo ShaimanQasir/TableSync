@@ -1,0 +1,14 @@
+/** Request bodies come straight from the contracts package, so forms validate with the exact rules the server enforces. */
+import type { z } from 'zod';
+import type {
+  claimSharesBody, createCallBody, createPaymentBody, joinSessionBody, preferencesBody, recommendationBody, reviewBody, submitOrderBody,
+} from '@tablesync/contracts';
+
+export type JoinSessionInput = z.input<typeof joinSessionBody>;
+export type PreferencesInput = z.input<typeof preferencesBody>;
+export type SubmitOrderInput = z.input<typeof submitOrderBody>;
+export type CreateCallInput = z.input<typeof createCallBody>;
+export type ClaimSharesInput = z.input<typeof claimSharesBody>;
+export type CreatePaymentInput = z.input<typeof createPaymentBody>;
+export type RecommendationInput = z.input<typeof recommendationBody>;
+export type ReviewInput = z.input<typeof reviewBody>;
