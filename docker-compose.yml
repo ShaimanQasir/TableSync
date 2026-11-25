@@ -1,0 +1,199 @@
+# TableSync: the whole stack in one file.
+#
+#   bash deploy/up.sh                 first run: creates .env with random secrets, builds, starts, verifies
+#   docker compose up -d --build --wait    every later start or upgrade (database migrations run first, automatically)
+#   docker compose --profile demo up -d --build --wait    also loads the demo restaurant and a mail catcher (never for production)
+#
+#   internet --> proxy (Caddy: TLS, routing) --> web (Next.js)
+#                                            \-> api (NestJS) --> db (PostgreSQL), redis
+#   Only the proxy publishes ports. The database and Redis live on an internal network with no route to the outside.
+name: tablesync-stack
+
+# Container logs rotate, so a busy server never fills its disk.
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+x-service: &service
+  restart: unless-stopped
+  init: true
+  security_opt: ["no-new-privileges:true"]
+  logging: *logging
+
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  tmpfs: ["/tmp"]
+
+# Shared by the one-shot database jobs and the API.
+x-database-url: &database-url postgresql://${POSTGRES_USER:-tablesync}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is missing - run bash deploy/init-env.sh}@db:5432/${POSTGRES_DB:-tablesync}
+
+services:
+  db:
+    <<: *service
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tablesync}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is missing - run bash deploy/init-env.sh}
+      POSTGRES_DB: ${POSTGRES_DB:-tablesync}
+    volumes: ["pg_data:/var/lib/postgresql/data"]
+    shm_size: 128mb
+    mem_limit: 1g
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+    networks: [backend]
+
+  redis:
+    <<: *service
+    image: redis:7.4.12-alpine
+    # Rate limits and caches only, so nothing is persisted. Every key has a TTL; when memory is full the oldest expiring keys go first.
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --maxmemory 256mb --maxmemory-policy volatile-lru --save '' --appendonly no"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is missing - run bash deploy/init-env.sh}
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID, CHOWN]
+    tmpfs: ["/tmp"]
+    mem_limit: 320m
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+
+  # One-shot: apply database migrations, then load reference data and the first owner/restaurant. Idempotent, runs on every `up`.
+  setup:
+    build: { context: ., dockerfile: backend/Dockerfile, target: tools }
+    image: tablesync/api-tools:${TABLESYNC_VERSION:-latest}
+    restart: "no"
+    command: ["sh", "-c", "npx prisma migrate deploy && npx tsx prisma/bootstrap.ts"]
+    environment:
+      DATABASE_URL: *database-url
+      BOOTSTRAP_OWNER_EMAIL: ${BOOTSTRAP_OWNER_EMAIL:-}
+      BOOTSTRAP_OWNER_PASSWORD: ${BOOTSTRAP_OWNER_PASSWORD:-}
+      BOOTSTRAP_OWNER_NAME: ${BOOTSTRAP_OWNER_NAME:-}
+      BOOTSTRAP_RESTAURANT_NAME: ${BOOTSTRAP_RESTAURANT_NAME:-}
+      BOOTSTRAP_RESTAURANT_SLUG: ${BOOTSTRAP_RESTAURANT_SLUG:-}
+      BOOTSTRAP_BRANCH_NAME: ${BOOTSTRAP_BRANCH_NAME:-}
+      BOOTSTRAP_CURRENCY: ${BOOTSTRAP_CURRENCY:-}
+      BOOTSTRAP_TAX_BP: ${BOOTSTRAP_TAX_BP:-}
+      BOOTSTRAP_SERVICE_BP: ${BOOTSTRAP_SERVICE_BP:-}
+      BOOTSTRAP_TABLES: ${BOOTSTRAP_TABLES:-}
+    depends_on:
+      db: { condition: service_healthy }
+    logging: *logging
+    networks: [backend]
+
+  api:
+    <<: [*service, *hardened]
+    build: { context: ., dockerfile: backend/Dockerfile, target: runtime }
+    image: tablesync/api:${TABLESYNC_VERSION:-latest}
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      # Exactly one proxy (Caddy) sits in front, so the client IP (used by rate limiting) is the first X-Forwarded-For hop.
+      TRUST_PROXY: "1"
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      DATABASE_URL: *database-url
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is missing - run bash deploy/init-env.sh}@redis:6379
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?JWT_ACCESS_SECRET is missing - run bash deploy/init-env.sh}
+      JWT_GUEST_SECRET: ${JWT_GUEST_SECRET:?JWT_GUEST_SECRET is missing - run bash deploy/init-env.sh}
+      REFRESH_TOKEN_PEPPER: ${REFRESH_TOKEN_PEPPER:?REFRESH_TOKEN_PEPPER is missing - run bash deploy/init-env.sh}
+      PUBLIC_WEB_URL: ${PUBLIC_WEB_URL:?PUBLIC_WEB_URL is missing - run bash deploy/init-env.sh}
+      CORS_ORIGINS: ${CORS_ORIGINS:-${PUBLIC_WEB_URL}}
+      MAIL_TRANSPORT: ${MAIL_TRANSPORT:-log}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-TableSync <receipts@example.com>}
+    depends_on:
+      setup: { condition: service_completed_successfully }
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    # Argon2 password hashing uses 64 MB per hash, so the API needs real headroom.
+    mem_limit: 768m
+    # Time to finish in-flight requests and close sockets after SIGTERM (graceful shutdown is enabled in the API).
+    stop_grace_period: 30s
+    networks: [backend, edge]
+
+  web:
+    <<: [*service, *hardened]
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args: { API_ORIGIN: "http://api:3001" }
+    image: tablesync/web:${TABLESYNC_VERSION:-latest}
+    # Next.js writes its runtime cache here; node (uid 1000) owns the memory-backed mount.
+    tmpfs: ["/tmp", "/app/frontend/.next/cache:uid=1000,gid=1000"]
+    depends_on:
+      api: { condition: service_healthy }
+    mem_limit: 512m
+    stop_grace_period: 15s
+    networks: [edge]
+
+  proxy:
+    <<: *service
+    image: caddy:2.11.9-alpine
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates and account keys: losing this volume means re-issuing certificates.
+      - caddy_data:/data
+      - caddy_config:/config
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    tmpfs: ["/tmp"]
+    depends_on:
+      api: { condition: service_healthy }
+      web: { condition: service_healthy }
+    mem_limit: 192m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:2019/config/ || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    networks: [edge]
+
+  # --- demo profile: never part of a production start ---------------------------------------------------------------------
+  # Loads the demo restaurant (published demo passwords!) and gives receipts somewhere to go: set MAIL_TRANSPORT=smtp and
+  # SMTP_URL=smtp://mailpit:1025 in .env, then read them at http://127.0.0.1:8025 on this machine.
+  demo-seed:
+    profiles: [demo]
+    image: tablesync/api-tools:${TABLESYNC_VERSION:-latest}
+    restart: "no"
+    command: ["npx", "tsx", "prisma/seed.ts"]
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      setup: { condition: service_completed_successfully }
+    logging: *logging
+    networks: [backend]
+
+  mailpit:
+    <<: *service
+    profiles: [demo]
+    image: axllent/mailpit:v1.34.0
+    ports: ["127.0.0.1:8025:8025"]
+    networks: [backend]
+
+networks:
+  # No route to the internet: the database and Redis cannot call out, and nothing outside can call in.
+  backend:
+    internal: true
+  edge: {}
+
+volumes:
+  pg_data: {}
+  caddy_data: {}
+  caddy_config: {}

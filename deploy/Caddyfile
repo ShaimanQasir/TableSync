@@ -1,0 +1,48 @@
+# The single public entrance to the stack. Caddy terminates TLS (certificates are obtained and renewed automatically when
+# SITE_ADDRESS is a real domain) and sends each request to the right container:
+#   /v1/*  /socket.io/*  /health/*   ->  api   (REST, realtime, health)
+#   everything else                  ->  web   (Next.js)
+# One origin for both means the httpOnly refresh cookie is first-party and the browser needs no CORS.
+#
+# SITE_ADDRESS=:80 serves plain HTTP (local use, or TLS terminated by something in front); a domain name such as
+# tables.example.com switches on HTTPS and the HTTP -> HTTPS redirect.
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	# The API enforces its own 256 KB JSON limit; this stops oversized bodies before they reach any container.
+	request_body {
+		max_size 1MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	@api path /v1/* /socket.io/* /health/live /health/ready
+	handle @api {
+		reverse_proxy api:3001 {
+			# Fail over quickly instead of hanging when the API restarts, and keep WebSockets (realtime) open through idle periods.
+			lb_try_duration 5s
+			health_uri /health/live
+			health_interval 10s
+			health_timeout 3s
+		}
+	}
+
+	handle {
+		reverse_proxy web:3000 {
+			lb_try_duration 5s
+			health_uri /login
+			health_interval 10s
+			health_timeout 3s
+		}
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}
