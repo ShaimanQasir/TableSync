@@ -1,0 +1,31 @@
+# Local infrastructure for TableSync. Ports are offset so they never collide with other local services.
+# The fixed project name keeps container and volume names stable wherever this folder lives.
+name: tablesync
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: tablesync
+      POSTGRES_PASSWORD: tablesync_dev
+      POSTGRES_DB: tablesync
+    ports: ["5433:5432"]
+    volumes: ["tablesync_pg:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tablesync -d tablesync"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports: ["6380:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  mail:
+    image: axllent/mailpit:latest
+    ports: ["1025:1025", "8025:8025"]
+volumes:
+  tablesync_pg: {}

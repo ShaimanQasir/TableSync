@@ -1,0 +1,9 @@
+# Secrets, dependencies and build output
+.env
+node_modules/
+dist/
+.next/
+coverage/
+*.log
+*.tsbuildinfo
+deploy/backups/
