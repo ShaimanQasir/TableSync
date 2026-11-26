@@ -46,6 +46,8 @@ npm run build                                 # contracts -> domain -> api (runs
 | `MAIL_TRANSPORT` | `smtp` in `.env.example` | `log` prints receipts, `smtp` sends them |
 | `SMTP_URL`, `MAIL_FROM` | Mailpit | receipt email transport |
 | `DB_LOG_QUERIES` | `false` | print every SQL statement |
+| `CLOUDINARY_URL` | unset | `cloudinary://<key>:<secret>@<cloud>`; table QR pictures are uploaded there, otherwise kept in the database |
+| `CLOUDINARY_FOLDER` | `tablesync/table-qr` | folder of those pictures |
 
 The server validates the environment at boot and exits with a readable message when something is missing or too short.
 

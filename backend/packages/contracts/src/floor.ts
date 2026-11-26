@@ -8,6 +8,9 @@ export const updateAreaBody = z
   .partial()
   .refine(atLeastOneField, { message: 'at least one field is required' });
 
+/** How many chairs a new table gets unless the manager says otherwise. */
+export const DEFAULT_TABLE_SEATS = 5;
+
 const tableShape = {
   label: z.string().trim().min(1).max(20),
   seats: z.int().min(1).max(50),
@@ -20,7 +23,7 @@ const tableShape = {
 
 export const createTableBody = z.strictObject({
   label: tableShape.label,
-  seats: tableShape.seats.default(4),
+  seats: tableShape.seats.default(DEFAULT_TABLE_SEATS),
   posX: tableShape.posX.default(0),
   posY: tableShape.posY.default(0),
   width: tableShape.width.default(60),

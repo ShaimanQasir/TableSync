@@ -1,4 +1,5 @@
 import argon2 from 'argon2';
+import { DEFAULT_TABLE_SEATS } from '@tablesync/contracts';
 import { connect, seedBranch, seedId, seedReference, seedRestaurant, seedUser } from './seed-lib';
 import { CATEGORIES, DISHES, INGREDIENTS, PASSWORD, STATIONS } from './seed-data';
 
@@ -10,7 +11,7 @@ async function seedFloor(branchId: string, key: string, areas: Record<string, st
     await prisma.floorArea.upsert({ where: { id: areaId }, update: { name: areaName }, create: { id: areaId, branchId, name: areaName } });
     for (const [i, label] of labels.entries()) {
       const id = seedId('table', key, label);
-      const data = { floorAreaId: areaId, label, seats: 4, posX: (i % 4) * 90, posY: Math.floor(i / 4) * 90 };
+      const data = { floorAreaId: areaId, label, seats: DEFAULT_TABLE_SEATS, posX: (i % 4) * 90, posY: Math.floor(i / 4) * 90 };
       // Fixed readable QR tokens are for demo data only; production tokens are random (see FloorService).
       await prisma.diningTable.upsert({ where: { id }, update: data, create: { id, qrToken: `DEMO-${key}-${label}`.toUpperCase(), ...data } });
     }

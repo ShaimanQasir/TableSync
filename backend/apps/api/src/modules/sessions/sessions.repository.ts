@@ -34,11 +34,6 @@ export class SessionsRepository {
     return this.prisma.db.tableSession.create({ data, select: { id: true, joinCode: true, openedAt: true, diningTableId: true } });
   }
 
-  /** Serialises work that must not interleave (for example two guests scanning an empty table at once). */
-  async advisoryLock(key: string): Promise<void> {
-    await this.prisma.db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
-  }
-
   async lockSession(sessionId: string): Promise<LockedSession | undefined> {
     const rows = await this.prisma.db.$queryRaw<LockedSession[]>`
       SELECT closed_at, dining_table_id FROM table_sessions WHERE id = ${sessionId}::uuid FOR UPDATE`;

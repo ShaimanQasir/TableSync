@@ -3,8 +3,13 @@
   "private": true,
   "version": "0.1.0",
   "description": "TableSync: QR table ordering, kitchen display and billing platform",
-  "engines": { "node": ">=24" },
-  "workspaces": ["packages/*", "apps/*"],
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
     "infra:up": "docker compose up -d --wait",
     "infra:down": "docker compose down",
@@ -17,6 +22,13 @@
     "db:reset": "npm run db:reset -w @tablesync/api",
     "db:seed": "npm run db:seed -w @tablesync/api",
     "check:routes": "node scripts/check-routes.mjs",
-    "test:curl": "bash scripts/curl/run-all.sh"
+    "test:curl": "bash scripts/curl/run-all.sh",
+    "test:cloudinary": "node scripts/test-cloudinary.mjs",
+    "check:cloudinary": "node scripts/check-cloudinary.mjs"
+  },
+  "devDependencies": {
+    "jsqr": "1.4.0",
+    "pngjs": "7.0.0",
+    "selfsigned": "5.5.0"
   }
 }

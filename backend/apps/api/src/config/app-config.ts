@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
 const list = (value: string) => value.split(',').map((v) => v.trim()).filter(Boolean);
+/** Docker Compose passes unset variables as empty strings; treat those as not set. */
+const blankAsUnset = <T extends z.ZodType>(inner: T) => z.preprocess((v) => (v === '' ? undefined : v), inner);
 
 const schema = z
   .object({
@@ -20,6 +22,11 @@ const schema = z
     SMTP_URL: z.string().optional(),
     MAIL_FROM: z.string().default('TableSync <receipts@tablesync.local>'),
     DB_LOG_QUERIES: z.stringbool().default(false),
+    /** Where table QR images are uploaded: cloudinary://<api key>:<api secret>@<cloud name>. Without it they are kept in the database. */
+    CLOUDINARY_URL: blankAsUnset(z.string().regex(/^cloudinary:\/\/[^:@\/]+:[^:@\/]+@[\w-]+$/, 'must look like cloudinary://<api key>:<api secret>@<cloud name>').optional()),
+    CLOUDINARY_FOLDER: blankAsUnset(z.string().regex(/^[\w\-\/]{1,100}$/).default('tablesync/table-qr')),
+    /** Only for a regional Cloudinary API host (or a test double). The SDK requires https. */
+    CLOUDINARY_API_BASE: blankAsUnset(z.url({ protocol: /^https$/ }).optional()),
   })
   .refine((c) => c.MAIL_TRANSPORT !== 'smtp' || !!c.SMTP_URL, { message: 'SMTP_URL is required when MAIL_TRANSPORT=smtp', path: ['SMTP_URL'] })
   // A leaked or reused secret must not be able to forge another kind of token.

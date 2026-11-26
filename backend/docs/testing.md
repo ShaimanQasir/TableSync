@@ -12,7 +12,9 @@
 
 ```bash
 npm test                                   # domain unit and property tests
+# If CLOUDINARY_URL is configured, start the API for tests with it blanked (CLOUDINARY_URL= npm run start) so test tables are not uploaded.
 npm run test:curl                          # every API suite (about 4 minutes); needs the API running on :3001
+npm run build && npm run test:cloudinary   # Cloudinary uploads against a local stand-in (starts its own API on :3011)
 bash scripts/curl/run-all.sh 05 06         # selected suites
 ```
 

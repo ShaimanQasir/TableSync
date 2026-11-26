@@ -32,7 +32,7 @@ PostgreSQL 17, accessed through Prisma 7.10 (driver adapter `@prisma/adapter-pg`
 
 **Identity and tenancy (6)** `users`, `auth_refresh_tokens`, `restaurants`, `restaurant_locales`, `restaurant_members`, `branches`
 
-**Floor and sessions (6)** `floor_areas`, `dining_tables`, `table_sessions`, `guests`, `guest_allergens`, `guest_diets`
+**Floor and sessions (7)** `floor_areas`, `dining_tables`, `table_qr_images`, `table_sessions`, `guests`, `guest_allergens`, `guest_diets`
 
 **Menu (12)** `stations`, `menu_categories`, `menu_category_translations`, `ingredients`, `ingredient_translations`,
 `ingredient_allergens`, `ingredient_diet_conflicts`, `dishes`, `dish_translations`, `dish_ingredients`, `recipe_steps`, `branch_dish_stockouts`
@@ -57,7 +57,9 @@ restaurant -> branch -> floor_area -> dining_table -> table_session -> guest -> 
 | `restaurants` | `slug` unique; `currency_code`, `default_locale_code` foreign keys |
 | `restaurant_members` | PK (`restaurant_id`, `user_id`); `role` enum OWNER, MANAGER, WAITER, KITCHEN |
 | `branches` | `tax_rate_bp`, `service_charge_bp` 0..10000 (CHECK); `auto_approve_orders`; `self_open_sessions`; Wi-Fi name and password both set or both null (CHECK); unique (`restaurant_id`, `name`) |
-| `dining_tables` | `qr_token` unique (128-bit random); unique (`floor_area_id`, `label`); seats and size greater than 0 (CHECK) |
+| `dining_tables` | `qr_token` unique (128-bit random); unique (`floor_area_id`, `label`) **among active tables** (partial index); 5 seats by default; seats and size greater than 0 (CHECK) |
+| `floor_areas` | name unique per branch **among active areas** (partial index); `archived_at` marks an area removed after it held tables |
+| `table_qr_images` | one row per table (primary key = table id): encoded address, image address, storage `CLOUDINARY` or `DATABASE`, asset id present exactly for Cloudinary (CHECK) |
 | `table_sessions` | `join_code` 6 characters; `opened_by_user_id` null means guest self-opened; **partial unique (`dining_table_id`) where `closed_at is null`**: one open session per table |
 | `guests` | unique (`session_id`, `device_uuid`) and unique (`session_id`, `seat_no`) |
 | `dishes` | price, spice 0..5, serves, prep minutes, calories checked; `row_version`; category and station must share a restaurant (trigger) |
@@ -102,6 +104,7 @@ Deferred, so a multi-row transaction can finish before they are checked.
 | `20261125000100_kitchen_floor_views` | Views replaced: floor view gains `branch_id`; kitchen view includes READY items; open-item index widened |
 | `20261125000200_kds_open_sessions_only` | Kitchen view hides items of closed sessions |
 | `20261125033558_review_indexes` | Four missing foreign-key indexes; 19 CHECK constraints bounding free text, slug format, lowercase emails |
+| `20261126000000_table_qr_images_dynamic_floor` | stored QR pictures, removable areas, reusable names after removal, 5 seats by default |
 
 Never edit an applied migration; add a new one. `npm run db:migrate` applies pending ones (`prisma migrate deploy`).
 

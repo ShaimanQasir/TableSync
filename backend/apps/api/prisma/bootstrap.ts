@@ -7,6 +7,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import argon2 from 'argon2';
+import { DEFAULT_TABLE_SEATS } from '@tablesync/contracts';
 import { z } from 'zod';
 import { connect, seedBranch, seedId, seedReference, seedRestaurant, seedUser, type Db } from './seed-lib';
 import { CURRENCIES } from './seed-data';
@@ -51,7 +52,7 @@ async function createFirstRestaurant(db: Db, o: z.infer<typeof options>, slug: s
     await db.floorArea.create({ data: { id: areaId, branchId, name: 'Main' } });
     for (let i = 0; i < o.BOOTSTRAP_TABLES; i++) {
       await db.diningTable.create({
-        data: { floorAreaId: areaId, label: `T${i + 1}`, seats: 4, posX: (i % 4) * 90, posY: Math.floor(i / 4) * 90, qrToken: randomBytes(12).toString('base64url') },
+        data: { floorAreaId: areaId, label: `T${i + 1}`, seats: DEFAULT_TABLE_SEATS, posX: (i % 4) * 90, posY: Math.floor(i / 4) * 90, qrToken: randomBytes(12).toString('base64url') },
       });
     }
   }

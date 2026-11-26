@@ -12,7 +12,7 @@ const ROOT = (table: string) => `SELECT restaurant_id, NULL::uuid AS branch_id F
 const SQL: Record<ScopeKind, string> = {
   restaurant: 'SELECT id AS restaurant_id, NULL::uuid AS branch_id FROM restaurants WHERE id = $1::uuid',
   branch: 'SELECT restaurant_id, id AS branch_id FROM branches WHERE id = $1::uuid',
-  area: `${SELECT} FROM floor_areas fa JOIN branches b ON b.id = fa.branch_id WHERE fa.id = $1::uuid`,
+  area: `${SELECT} FROM floor_areas fa JOIN branches b ON b.id = fa.branch_id WHERE fa.id = $1::uuid AND fa.archived_at IS NULL`,
   table: `${SELECT} FROM dining_tables t ${BRANCH_OF_TABLE} WHERE t.id = $1::uuid`,
   session: `${SELECT} FROM table_sessions s ${TABLE_OF_SESSION} WHERE s.id = $1::uuid`,
   guest: `${SELECT} FROM guests g ${SESSION_OF_GUEST} WHERE g.id = $1::uuid`,

@@ -2,7 +2,7 @@ import { Message } from '../../common/http/response-envelope';
 import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
 import { CurrentScope, Scoped, Staff } from '../../common/auth/auth.decorators';
 import type { Scope } from '../../common/auth/principal';
-import { ALL_STAFF, MANAGEMENT } from '../../common/auth/roles';
+import { ALL_STAFF, FLOOR, MANAGEMENT } from '../../common/auth/roles';
 import { AreaParams, BranchParams, TableParams } from '../../common/http/params.dto';
 import { CreateAreaDto, CreateTableDto, UpdateAreaDto, UpdateTableDto } from './floor.dto';
 import { FloorService } from './floor.service';
@@ -68,16 +68,16 @@ export class FloorController {
   }
 
   @Delete('tables/:tableId')
-  @Message('Table archived')
+  @Message('Table removed')
   @Staff(...MANAGEMENT)
   @Scoped('table', 'tableId')
-  archiveTable(@Param() p: TableParams) {
-    return this.floor.archiveTable(p.tableId);
+  archiveTable(@Param() p: TableParams, @CurrentScope() scope: Scope) {
+    return this.floor.archiveTable(p.tableId, scope.branchId as string);
   }
 
   @Get('tables/:tableId/qr')
   @Message('QR code loaded')
-  @Staff(...MANAGEMENT)
+  @Staff(...FLOOR)
   @Scoped('table', 'tableId')
   getQr(@Param() p: TableParams) {
     return this.floor.getQr(p.tableId);

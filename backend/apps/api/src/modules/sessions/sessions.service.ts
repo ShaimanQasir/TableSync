@@ -55,7 +55,7 @@ export class SessionsService {
     if (!table || table.archivedAt || !branch || branch.archivedAt) throw notFound('Table');
 
     const { session, guest } = await this.prisma.transaction(async () => {
-      await this.repo.advisoryLock(`table:${table.id}`);
+      await this.floor.lockActiveTable(table.id);
       let open = await this.repo.findOpenSession(table.id);
       if (!open) {
         if (!branch.selfOpenSessions) throw conflict(ERROR_CODES.TABLE_NOT_SEATED, 'Ask a waiter to open your table first');
@@ -83,6 +83,7 @@ export class SessionsService {
     if (!table || table.archivedAt) throw notFound('Table');
     try {
       return await this.prisma.transaction(async () => {
+        await this.floor.lockActiveTable(tableId);
         const session = await this.repo.createSession({ diningTableId: tableId, openedByUserId: userId, joinCode: newJoinCode() });
         await this.audit.record({ restaurantId, actorUserId: userId, action: 'session.open', entityType: 'session', entityId: session.id });
         this.floor.publishTableStatus(tableId);
@@ -131,6 +132,7 @@ export class SessionsService {
         const session = await this.repo.lockSession(sessionId);
         if (!session) throw notFound('Session');
         if (session.closed_at) throw conflict(ERROR_CODES.SESSION_CLOSED, 'This table session is closed');
+        await this.floor.lockActiveTable(targetTableId);
         await this.repo.moveSession(sessionId, targetTableId);
         await this.audit.record({ restaurantId, actorUserId: userId, action: 'session.move', entityType: 'session', entityId: sessionId, payload: { from: session.dining_table_id, to: targetTableId } });
         this.floor.publishTableStatus(session.dining_table_id);

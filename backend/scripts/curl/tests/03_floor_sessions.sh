@@ -27,16 +27,45 @@ EXPRESS_AREA=$(node -e "" ; as owner; req GET "/v1/branches/$EXPRESS/floor"; jv 
 as manager; req PATCH "/v1/tables/$RT" "{\"floorAreaId\":\"$EXPRESS_AREA\"}"; expect_status 422 "cannot move a table into another branch"; expect_code UNKNOWN_REFERENCE "cross-branch move"
 req DELETE "/v1/tables/$RT"; expect_status 200 "archive table"
 req GET "/v1/branches/$CLIFTON/floor"; expect_body_lacks "R1" "archived tables disappear from the floor"
-req DELETE "/v1/areas/$AREA"; expect_status 409 "archived tables still block area deletion (history is kept)"
+
+section "Dynamic floor: add, remove and add again; every new table gets a QR code picture"
+req POST "/v1/areas/$AREA/tables" '{"label":"R1"}'; expect_status 201 "a removed label can be used again"; R1=$(jv .id)
+expect_json .seats 5 "a new table has 5 seats unless told otherwise"
+expect_json_match .qr.url "/r/demo-cafe/t/[A-Za-z0-9_-]{22}$" "the new table already has its guest address"
+expect_json_match .qr.imageUrl "^(data:image/png;base64,|https://res.cloudinary.com/)" "and a stored QR picture (database, or Cloudinary when configured)"
+expect_json_match .qr.storage "^(DATABASE|CLOUDINARY)$" "storage"
+req GET "/v1/tables/$R1/qr"; expect_json .seats 5 "QR card lists the seats"
+req POST "/v1/areas/$AREA/tables" '{"label":"R2","seats":2}'; R2=$(jv .id)
+req PATCH "/v1/tables/$R2" '{"label":"R1"}'; expect_status 409 "renaming onto a used label"; expect_json @message "A table with this label already exists in this area" "clear message"
+req DELETE "/v1/areas/$AREA"; expect_status 409 "area with active tables cannot be removed"
+req DELETE "/v1/tables/$R1"; expect_status 200 "remove first table"
+req DELETE "/v1/tables/$R1"; expect_status 404 "removing it twice"
+req GET "/v1/tables/$R1/qr"; expect_status 404 "a removed table has no QR code"
+req PATCH "/v1/tables/$R1" '{"seats":3}'; expect_status 404 "a removed table cannot be edited"
+as waiter; req POST "/v1/tables/$R1/sessions"; expect_status 404 "a removed table cannot be seated"
+as manager
+as waiter; req POST "/v1/tables/$R2/sessions"; S2=$(jv .id); as manager
+req DELETE "/v1/tables/$R2"; expect_status 409 "a seated table cannot be removed"; expect_code SESSION_ALREADY_OPEN "seated"
+as waiter; req POST "/v1/sessions/$S2/close" >/dev/null; as manager
+req DELETE "/v1/tables/$R2"; expect_status 200 "remove after closing"
+req DELETE "/v1/areas/$AREA"; expect_status 200 "an area that once held tables is removed (archived)"
+req GET "/v1/branches/$CLIFTON/floor"; expect_body_lacks "Sky $SUFFIX" "removed areas disappear"
+req PATCH "/v1/areas/$AREA" '{"name":"Ghost"}'; expect_status 404 "removed area cannot be edited"
+req POST "/v1/areas/$AREA/tables" '{"label":"X1"}'; expect_status 404 "nothing can be added to a removed area"
+req POST "/v1/branches/$CLIFTON/areas" "{\"name\":\"Sky $SUFFIX\"}"; expect_status 201 "its name can be used again"; AREA2=$(jv .id)
+req DELETE "/v1/areas/$AREA2"; expect_status 200 "an area that never had tables is deleted"
 
 section "QR codes"
-req GET "/v1/tables/$TABLE_T1/qr"; expect_status 200 "read QR"; QR1=$(jv .qrToken); expect_json_match .url "/r/demo-cafe/t/" "guest URL built from slug and token"
+req GET "/v1/tables/$TABLE_T1/qr"; expect_status 200 "read QR"; QR1=$(jv .qrToken); expect_json_match .url "/r/demo-cafe/t/" "guest URL built from slug and token"; expect_json_match .imageUrl "^(data:image/png;base64,|https://res.cloudinary.com/)" "an existing table gets its picture when first asked for"
 expect_json_match .qrToken '^DEMO-CLIFTON-T1$' "seed token present"
-req GET "/v1/branches/$CLIFTON/qr-cards"; expect_status 200 "print list"; expect_json .length 8 "one card per active table"
-as waiter; req GET "/v1/tables/$TABLE_T1/qr"; expect_status 403 "waiter cannot read QR tokens"
+req GET "/v1/branches/$CLIFTON/qr-cards"; expect_status 200 "print list"; expect_json .length 8 "one card per active table"; expect_json_match [0].imageUrl "^(data:image/png;base64,|https://res.cloudinary.com/)" "each card carries its picture"
+as waiter; req GET "/v1/tables/$TABLE_T1/qr"; expect_status 200 "waiters can show a table's QR code"
+req POST "/v1/tables/$TABLE_T1/qr/rotate"; expect_status 403 "but cannot replace it"
+as kitchen; req GET "/v1/tables/$TABLE_T1/qr"; expect_status 403 "kitchen cannot read QR codes"
 as none; req GET "/v1/public/tables/$QR1"; expect_status 200 "public table lookup"; expect_json .table.label T1 "label"; expect_json .sessionOpen false "closed"; expect_body_lacks joinCode "no secrets in public lookup"
 req GET "/v1/public/tables/NOPE-NOPE-NOPE"; expect_status 404 "unknown token"
-as manager; req POST "/v1/tables/$TABLE_T6/qr/rotate"; expect_status 201 "rotate token"; NEW6=$(jv .qrToken); [ "$NEW6" != "DEMO-CLIFTON-T6" ] && pass "token changed" || fail "token changed" "same"
+as manager; req GET "/v1/tables/$TABLE_T6/qr"; OLD6_IMAGE=$(jv .imageUrl)
+req POST "/v1/tables/$TABLE_T6/qr/rotate"; expect_status 201 "rotate token"; NEW6=$(jv .qrToken); [ "$(jv .imageUrl)" != "$OLD6_IMAGE" ] && pass "a new picture is made for the new code" || fail "new picture" "unchanged"; [ "$NEW6" != "DEMO-CLIFTON-T6" ] && pass "token changed" || fail "token changed" "same"
 as none; req GET "/v1/public/tables/DEMO-CLIFTON-T6"; expect_status 404 "old printed code is dead"; req GET "/v1/public/tables/$NEW6"; expect_status 200 "new code works"
 as manager; req PATCH "/v1/tables/$TABLE_T6" '{"label":"T6"}' ; expect_status 200 "table still intact"
 

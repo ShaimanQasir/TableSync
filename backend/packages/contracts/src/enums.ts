@@ -19,3 +19,4 @@ export type ItemState = (typeof ITEM_STATES)[number];
 export type OrderState = (typeof ORDER_STATES)[number];
 export type PaymentState = (typeof PAYMENT_STATES)[number];
 export type TableStatus = (typeof TABLE_STATUSES)[number];
+export type TableShape = (typeof TABLE_SHAPES)[number];

@@ -57,6 +57,11 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
     return result;
   }
 
+  /** Serialises transactions that name the same key until each commits or rolls back. Call inside `transaction()`. */
+  async advisoryLock(key: string): Promise<void> {
+    await this.db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
+  }
+
   afterCommit(callback: () => void): void {
     const store = this.txStore.getStore();
     if (store) store.afterCommit.push(callback);
