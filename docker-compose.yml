@@ -1,8 +1,8 @@
 # TableSync: the whole stack in one file.
 #
-#   bash deploy/up.sh                 first run: creates .env with random secrets, builds, starts, verifies
-#   docker compose up -d --build --wait    every later start or upgrade (database migrations run first, automatically)
-#   docker compose --profile demo up -d --build --wait    also loads the demo restaurant and a mail catcher (never for production)
+#   bash deploy/up.sh                     first run: creates .env with random secrets, builds, starts, verifies
+#   docker compose up -d --build --wait   every later start or upgrade (database migrations run first, automatically)
+#   bash deploy/up.sh --demo              also loads the demo restaurant and a mail catcher (never for production)
 #
 #   internet --> proxy (Caddy: TLS, routing) --> web (Next.js)
 #                                            \-> api (NestJS) --> db (PostgreSQL), redis
@@ -110,6 +110,9 @@ services:
       MAIL_TRANSPORT: ${MAIL_TRANSPORT:-log}
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-TableSync <receipts@example.com>}
+      # Table QR pictures: uploaded to Cloudinary when set, otherwise kept in the database.
+      CLOUDINARY_URL: ${CLOUDINARY_URL:-}
+      CLOUDINARY_FOLDER: ${CLOUDINARY_FOLDER:-}
     depends_on:
       setup: { condition: service_completed_successfully }
       db: { condition: service_healthy }

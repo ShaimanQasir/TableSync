@@ -5,7 +5,8 @@ ARG NODE_IMAGE=node:24.15.0-slim
 
 FROM ${NODE_IMAGE} AS base
 WORKDIR /app
-ENV NPM_CONFIG_UPDATE_NOTIFIER=false NPM_CONFIG_FUND=false NPM_CONFIG_AUDIT=false NEXT_TELEMETRY_DISABLED=1
+ENV NPM_CONFIG_UPDATE_NOTIFIER=false NPM_CONFIG_FUND=false NPM_CONFIG_AUDIT=false NEXT_TELEMETRY_DISABLED=1 \
+    NPM_CONFIG_FETCH_TIMEOUT=60000 NPM_CONFIG_FETCH_RETRIES=5
 
 # 1. Compile the contracts package with the backend's own lockfile (same pinned versions).
 FROM base AS contracts
@@ -14,7 +15,7 @@ COPY backend/package.json backend/package-lock.json ./
 COPY backend/apps/api/package.json apps/api/
 COPY backend/packages/contracts/package.json packages/contracts/
 COPY backend/packages/domain/package.json packages/domain/
-RUN --mount=type=cache,target=/root/.npm npm ci --workspace=@tablesync/contracts
+RUN --mount=type=cache,target=/root/.npm,sharing=locked npm ci --workspace=@tablesync/contracts
 COPY backend/tsconfig.base.json ./
 COPY backend/packages/contracts packages/contracts
 RUN npm run build --workspace=@tablesync/contracts
@@ -25,11 +26,12 @@ WORKDIR /app
 COPY --from=contracts /app/backend /app/backend
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./
-RUN --mount=type=cache,target=/root/.npm npm ci
+RUN --mount=type=cache,target=/root/.npm,sharing=locked npm ci
 COPY frontend/ ./
 # Fixed at build time: where `/v1/*` is forwarded if the app is reached without the reverse proxy.
 ARG API_ORIGIN=http://api:3001
-ENV API_ORIGIN=${API_ORIGIN}
+# Empty socket address = the page's own origin, which the reverse proxy forwards to the API (works for any domain).
+ENV API_ORIGIN=${API_ORIGIN} NEXT_PUBLIC_SOCKET_URL=
 RUN npm run build
 
 # 3. Run: only the traced standalone server, static assets and public files.

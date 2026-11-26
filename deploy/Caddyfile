@@ -5,7 +5,13 @@
 # One origin for both means the httpOnly refresh cookie is first-party and the browser needs no CORS.
 #
 # SITE_ADDRESS=:80 serves plain HTTP (local use, or TLS terminated by something in front); a domain name such as
-# tables.example.com switches on HTTPS and the HTTP -> HTTPS redirect.
+# tables.example.com switches on HTTPS and the HTTP -> HTTPS redirect. An IP address (for testing from phones on the
+# same network, whose cameras need HTTPS) gets a certificate from Caddy's own authority: the browser warns once.
+{
+	# Browsers send no server name when the address is an IP; without this the TLS handshake would fail.
+	default_sni {$SITE_ADDRESS::80}
+}
+
 {$SITE_ADDRESS::80} {
 	encode zstd gzip
 

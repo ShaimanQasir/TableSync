@@ -49,6 +49,7 @@ Documented line by line in [`.env.example`](../.env.example). The important ones
 | `JWT_ACCESS_SECRET`, `JWT_GUEST_SECRET`, `REFRESH_TOKEN_PEPPER` | at least 32 characters, all different; the API refuses to start otherwise |
 | `BOOTSTRAP_*` | first owner, restaurant, branch, tax rates and number of tables; used once, ignored when the restaurant exists |
 | `MAIL_TRANSPORT`, `SMTP_URL`, `MAIL_FROM` | receipt email: `log` prints them in the API log, `smtp` sends them |
+| `CLOUDINARY_URL`, `CLOUDINARY_FOLDER` | where table QR pictures are uploaded; empty keeps them in the database. After editing run `docker compose up -d` |
 | `TABLESYNC_VERSION` | image tag; set a release number to keep older builds for rollback |
 
 ## Operating it
@@ -74,6 +75,32 @@ to go back set the previous tag and run `docker compose up -d` (restore the data
 ### Changing secrets
 Rotating `JWT_*` or `REFRESH_TOKEN_PEPPER` signs everyone out (acceptable, safe). Changing `POSTGRES_PASSWORD` in `.env` does **not** change an existing database:
 run `ALTER USER` inside it first (`docker compose exec db psql -U tablesync -c "ALTER USER tablesync PASSWORD '...'"`), then update `.env` and `docker compose up -d`.
+
+## Testing from phones on your Wi-Fi
+
+The QR codes contain `PUBLIC_WEB_URL`, so a phone can only open them if that address is reachable from the phone (never `localhost`).
+Use this computer's network address (for example `192.168.1.20`) and edit these lines in `.env`, leaving the rest as it is:
+
+```
+PUBLIC_WEB_URL=https://192.168.1.20
+SITE_ADDRESS=192.168.1.20
+HTTP_PORT=80
+HTTPS_PORT=443
+COOKIE_SECURE=true
+```
+
+Then run `bash deploy/up.sh`. The proxy makes its own certificate for an IP address, so each phone shows a warning once (choose to continue); after that the
+in-app scanner can use the camera. Allow ports 80 and 443 through the computer's firewall. Over plain `http` a phone can still use its own camera app, or
+**Scan from a photo** in the app, but browsers keep the live in-app camera closed. A real domain (above) has none of these limits.
+QR pictures are re-made automatically for the new address the next time they are shown; reprint cards that were printed earlier.
+
+## Cloudinary
+
+Set `CLOUDINARY_URL` in `.env`, then check that the key may upload and delete (a key can be valid yet lack that permission):
+
+```bash
+cd backend && npm run check:cloudinary      # reads CLOUDINARY_URL from backend/apps/api/.env or ../.env
+```
 
 ## Demo and testing
 

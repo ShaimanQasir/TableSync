@@ -23,14 +23,14 @@ docker info >/dev/null 2>&1 || { echo "The Docker daemon is not running (or this
 
 bash deploy/init-env.sh "${init_args[@]+"${init_args[@]}"}"
 
-profile=()
+docker compose config -q
+docker compose up -d --build --wait --remove-orphans
 if [ "$demo" = true ]; then
-  profile=(--profile demo)
+  # The demo data job runs once and exits, which `up --wait` would report as a failure, so it is its own step.
+  docker compose --profile demo up -d --wait mailpit
+  docker compose --profile demo run --rm demo-seed
   grep -q '^MAIL_TRANSPORT=smtp' .env || echo "Tip: set MAIL_TRANSPORT=smtp and SMTP_URL=smtp://mailpit:1025 in .env to catch receipts at http://127.0.0.1:8025"
 fi
-
-docker compose config -q
-docker compose "${profile[@]+"${profile[@]}"}" up -d --build --wait --remove-orphans
 bash deploy/verify.sh
 echo
 echo "Running at $(grep -E '^PUBLIC_WEB_URL=' .env | cut -d= -f2-)"
