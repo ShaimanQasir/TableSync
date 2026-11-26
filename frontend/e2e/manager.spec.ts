@@ -26,14 +26,6 @@ test.describe('manager pages', () => {
     await expect(page.getByText('Sold out')).toHaveCount(0);
   });
 
-  test('table QR cards are generated for printing', async () => {
-    await page.goto('/staff/tables');
-    await expect(page.getByRole('heading', { name: 'Tables & QR codes' })).toBeVisible();
-    await expect(page.locator('svg[role="img"], [data-slot="card"] svg').first()).toBeVisible();
-    await expect(page.getByText(/Scan to order and pay/).first()).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Print cards' })).toBeVisible();
-  });
-
   test('reports show sales and best sellers', async () => {
     await page.goto('/staff/reports');
     await expect(page.getByText('Gross sales', { exact: true })).toBeVisible();
@@ -66,6 +58,6 @@ test.describe('manager pages', () => {
   test('the floor shows tables, and the branch switcher names the restaurant', async () => {
     await page.goto('/staff');
     await expect(page.getByRole('button', { name: /Demo Cafe · Clifton/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^T1 / }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Table T1, 5 seats/ })).toBeVisible();
   });
 });

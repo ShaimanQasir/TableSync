@@ -14,7 +14,7 @@ const STAFF_REFRESH: Record<string, string[]> = {
   [SOCKET_EVENTS.KDS_ITEM_STATE_CHANGED]: ['kds', 'inbox'],
   [SOCKET_EVENTS.CALL_CREATED]: ['calls', 'floor'],
   [SOCKET_EVENTS.CALL_UPDATED]: ['calls', 'floor'],
-  [SOCKET_EVENTS.TABLE_STATUS_CHANGED]: ['floor', 'session'],
+  [SOCKET_EVENTS.TABLE_STATUS_CHANGED]: ['floor', 'session', 'qr-cards'],
   [SOCKET_EVENTS.STOCKOUT_CHANGED]: ['stockouts', 'kds'],
   [SOCKET_EVENTS.MENU_UPDATED]: ['dishes'],
   [SOCKET_EVENTS.BILL_UPDATED]: ['bill', 'floor'],

@@ -20,8 +20,6 @@ const TABLE_TONE: Record<TableStatus, Tone> = {
 const ORDER_TONE: Record<OrderState, Tone> = { PENDING_APPROVAL: 'warning', APPROVED: 'success', REJECTED: 'danger', CANCELLED: 'neutral' };
 const ITEM_TONE: Record<ItemState, Tone> = { QUEUED: 'neutral', COOKING: 'brand', READY: 'success', SERVED: 'info', VOIDED: 'danger' };
 
-export const TABLE_TONE_CLASS = (status: TableStatus): string => TONE_CLASS[TABLE_TONE[status]];
-
 function Pill({ tone, label, className }: { tone: Tone; label: string; className?: string }) {
   return <Badge variant="secondary" className={cn('border-0 font-medium', TONE_CLASS[tone], className)}>{label}</Badge>;
 }

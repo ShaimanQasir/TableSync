@@ -20,5 +20,6 @@ export const keys = {
   members: (restaurantId: string) => ['members', restaurantId] as const,
   dishes: (restaurantId: string) => ['dishes', restaurantId] as const,
   qrCards: (branchId: string) => ['qr-cards', branchId] as const,
+  tableQr: (tableId: string) => ['table-qr', tableId] as const,
   reports: (restaurantId: string) => ['reports', restaurantId] as const,
 };

@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { adminApi, billingApi, callsApi, floorApi, kitchenApi, ordersApi } from '@/api';
+import { adminApi, billingApi, callsApi, floorApi, kitchenApi, ordersApi, type AreaInput, type CreateTableInput, type UpdateTableInput } from '@/api';
 import { keys } from '@/hooks/query-keys';
 import { useAction } from '@/hooks/use-action';
 
@@ -35,8 +35,27 @@ export const useMembers = (restaurantId: string | null) =>
 export const useDishes = (restaurantId: string | null) =>
   useQuery({ queryKey: keys.dishes(restaurantId ?? ''), queryFn: () => adminApi.dishes(restaurantId as string), enabled: restaurantId !== null });
 
-export const useQrCards = (branchId: string | null) =>
-  useQuery({ queryKey: keys.qrCards(branchId ?? ''), queryFn: () => adminApi.qrCards(branchId as string), enabled: branchId !== null });
+export const useQrCards = (branchId: string | null, enabled: boolean) =>
+  useQuery({ queryKey: keys.qrCards(branchId ?? ''), queryFn: () => adminApi.qrCards(branchId as string), enabled: enabled && branchId !== null });
+
+export const useTableQr = (tableId: string | null) =>
+  useQuery({ queryKey: keys.tableQr(tableId ?? ''), queryFn: () => floorApi.tableQr(tableId as string), enabled: tableId !== null });
+
+/** A new code for one table; its picture and the printable cards are reloaded. */
+export const useReplaceQr = (tableId: string) => useAction(() => floorApi.replaceQr(tableId), [keys.tableQr(tableId), ['qr-cards']]);
+
+/** Managing the floor: every change refreshes the floor and the printable cards. */
+export function useFloorAdmin(branchId: string) {
+  const refresh = [keys.floor(branchId), keys.qrCards(branchId)];
+  return {
+    createArea: useAction((body: AreaInput) => floorApi.createArea(branchId, body), refresh),
+    renameArea: useAction((v: { areaId: string; name: string }) => floorApi.renameArea(v.areaId, v.name), refresh),
+    removeArea: useAction(floorApi.removeArea, refresh),
+    createTable: useAction((v: { areaId: string; body: CreateTableInput }) => floorApi.createTable(v.areaId, v.body), refresh),
+    updateTable: useAction((v: { tableId: string; body: UpdateTableInput }) => floorApi.updateTable(v.tableId, v.body), refresh),
+    removeTable: useAction(floorApi.removeTable, refresh),
+  };
+}
 
 export const useReports = (restaurantId: string | null, from: string, to: string) =>
   useQuery({

@@ -16,7 +16,7 @@ export interface FloorTable {
 }
 
 export interface Floor {
-  areas: { id: string; name: string; sortOrder: number; tables: FloorTable[] }[];
+  areas: (FloorArea & { tables: FloorTable[] })[];
 }
 
 export interface OpenedSession {
@@ -40,8 +40,24 @@ export interface SessionDetail {
 export interface TableQr {
   tableId: string;
   label: string;
+  seats: number;
+  area: string;
   qrToken: string;
+  /** The guest address the code opens. */
   url: string;
+  /** The stored picture of the code: a Cloudinary address, or a data: URL when kept in the database. */
+  imageUrl: string;
+  storage: 'CLOUDINARY' | 'DATABASE';
+}
+
+/** A table as returned right after saving; a new one already carries its QR picture. */
+export type SavedTable = Omit<FloorTable, 'status' | 'sessionId'>;
+export type CreatedTable = SavedTable & { qr: Pick<TableQr, 'url' | 'imageUrl' | 'storage'> };
+
+export interface FloorArea {
+  id: string;
+  name: string;
+  sortOrder: number;
 }
 
 export interface KdsTicket {
@@ -118,9 +134,6 @@ export interface RestaurantDetail {
   localeCodes: string[];
 }
 
-export interface QrCard extends TableQr {
-  area: string;
-}
 
 export interface RecipePreview {
   dishId: string;

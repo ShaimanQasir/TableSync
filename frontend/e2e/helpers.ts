@@ -3,7 +3,8 @@ import { expect, type APIRequestContext, type Page } from '@playwright/test';
 /** Direct backend address for test setup; against a deployment it is the same public origin (the proxy routes /v1 to the API). */
 export const BACKEND = `${process.env.E2E_BASE_URL ?? 'http://localhost:3001'}/v1`;
 export const PASSWORD = 'Passw0rd!2026';
-export type DemoRole = 'owner' | 'manager' | 'waiter' | 'kitchen';
+/** `qa` is a second waiter account: logins are rate limited per account, so tests can spread them out. */
+export type DemoRole = 'owner' | 'manager' | 'waiter' | 'kitchen' | 'qa';
 
 interface Envelope<T> { status: number; success: boolean; message: string; data: T }
 

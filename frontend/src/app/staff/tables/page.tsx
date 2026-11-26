@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { QrBoard } from '@/features/staff/tables/qr-board';
+import { TablesManager } from '@/features/staff/tables/tables-manager';
 
 export const metadata: Metadata = { title: 'Tables and QR' };
 
-export default function QrPage() {
-  return <QrBoard />;
+export default function TablesPage() {
+  return <TablesManager />;
 }

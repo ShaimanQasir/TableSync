@@ -1,6 +1,7 @@
 import type { Order, Page, StaffCall, StaffOrder } from '../types/common';
 import type { Bill } from '../types/guest';
-import type { Floor, KdsBoard, OpenedSession, RecipePreview, SessionDetail } from '../types/staff';
+import type { CreatedTable, Floor, FloorArea, KdsBoard, OpenedSession, RecipePreview, SavedTable, SessionDetail, TableQr } from '../types/staff';
+import type { AreaInput, CreateTableInput, UpdateTableInput } from './inputs';
 import { http } from '../core/http';
 
 const staff = { auth: 'staff' } as const;
@@ -10,6 +11,16 @@ export const floorApi = {
   openTable: (tableId: string) => http.post<OpenedSession>(`/tables/${tableId}/sessions`, { ...staff, body: {} }),
   session: (sessionId: string) => http.get<SessionDetail>(`/sessions/${sessionId}`, { ...staff }),
   closeSession: (sessionId: string) => http.post<never[]>(`/sessions/${sessionId}/close`, { ...staff, body: {} }),
+
+  createArea: (branchId: string, body: AreaInput) => http.post<FloorArea>(`/branches/${branchId}/areas`, { ...staff, body }),
+  renameArea: (areaId: string, name: string) => http.patch<FloorArea>(`/areas/${areaId}`, { ...staff, body: { name } }),
+  removeArea: (areaId: string) => http.delete<never[]>(`/areas/${areaId}`, { ...staff }),
+  createTable: (areaId: string, body: CreateTableInput) => http.post<CreatedTable>(`/areas/${areaId}/tables`, { ...staff, body }),
+  updateTable: (tableId: string, body: UpdateTableInput) => http.patch<SavedTable>(`/tables/${tableId}`, { ...staff, body }),
+  removeTable: (tableId: string) => http.delete<never[]>(`/tables/${tableId}`, { ...staff }),
+  tableQr: (tableId: string) => http.get<TableQr>(`/tables/${tableId}/qr`, { ...staff }),
+  /** Replaces the code: every printed copy of the old one stops working. */
+  replaceQr: (tableId: string) => http.post<TableQr>(`/tables/${tableId}/qr/rotate`, { ...staff, body: {} }),
 };
 
 export const ordersApi = {
