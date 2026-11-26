@@ -1,11 +1,12 @@
 'use client';
 
-import { BellRing, Receipt, ScrollText, UtensilsCrossed } from 'lucide-react';
+import { BellRing, Receipt, ScanLine, ScrollText, UtensilsCrossed } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Logo } from '@/components/shared/logo';
 import { ThemeToggle } from '@/components/shared/theme-toggle';
+import { buttonVariants } from '@/components/ui/button';
 import { ROUTES } from '@/config/routes';
 import { useRealtime } from '@/hooks/use-realtime';
 import { cn } from '@/lib/utils';
@@ -33,7 +34,10 @@ export function GuestShell({ children }: { children: ReactNode }) {
           <p className="truncate text-sm font-semibold">{join?.restaurant.name}</p>
           <p className="truncate text-xs text-muted-foreground">Table {join?.table.label}</p>
         </div>
-        <ThemeToggle />
+        <div className="flex items-center">
+          <Link href={ROUTES.scan} aria-label="Scan another table code" className={buttonVariants({ variant: 'ghost', size: 'icon' })}><ScanLine /></Link>
+          <ThemeToggle />
+        </div>
       </header>
       <main className="flex-1 space-y-5 px-4 pb-28 pt-5">{children}</main>
       <nav aria-label="Guest navigation" className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/90 backdrop-blur">

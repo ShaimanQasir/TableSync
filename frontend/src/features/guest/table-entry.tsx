@@ -1,6 +1,6 @@
 'use client';
 
-import { DoorClosed, QrCode } from 'lucide-react';
+import { DoorClosed, QrCode, ScanLine } from 'lucide-react';
 import Link from 'next/link';
 import { Backdrop } from '@/components/shared/backdrop';
 import { EmptyState } from '@/components/shared/empty-state';
@@ -58,6 +58,9 @@ export function TableEntry({ slug, qrToken }: { slug: string; qrToken: string })
             }}
           </QueryBoundary>
         )}
+        <div className="flex justify-center">
+          <Link href={ROUTES.scan} className={buttonVariants({ variant: 'ghost', size: 'sm' })}><ScanLine /> Scan a different code</Link>
+        </div>
       </FadeIn>
     </main>
   );

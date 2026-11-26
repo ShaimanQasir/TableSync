@@ -4,6 +4,8 @@ import type { MemberRole } from '@tablesync/contracts';
 export const ROUTES = {
   home: '/',
   login: '/login',
+  /** The in-app scanner for the QR code on a table. */
+  scan: '/scan',
   staff: {
     floor: '/staff',
     orders: '/staff/orders',

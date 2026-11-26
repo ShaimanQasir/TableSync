@@ -40,8 +40,11 @@ export default function HomePage() {
             TableSync connects the table, the waiter and the kitchen in real time, so service is faster and every plate is safe.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href={ROUTES.tableEntry('demo-cafe', 'DEMO-CLIFTON-T1')} className={cn(buttonVariants({ size: 'lg' }), 'h-11 px-5 text-base')}>
-              <QrCode /> Try the guest experience
+            <Link href={ROUTES.scan} className={cn(buttonVariants({ size: 'lg' }), 'h-11 px-5 text-base')}>
+              <ScanLine /> Scan a table code
+            </Link>
+            <Link href={ROUTES.tableEntry('demo-cafe', 'DEMO-CLIFTON-T1')} className={cn(buttonVariants({ size: 'lg', variant: 'outline' }), 'h-11 px-5 text-base')}>
+              <QrCode /> Try the demo table
             </Link>
             <Link href={ROUTES.login} className={cn(buttonVariants({ size: 'lg', variant: 'outline' }), 'h-11 px-5 text-base')}>
               Open the staff app

@@ -23,7 +23,7 @@ npm run dev          # http://localhost:3000
 | Staff app (demo accounts `owner`, `manager`, `waiter`, `kitchen` @democafe.test, password `Passw0rd!2026`) | `http://localhost:3000/login` |
 
 Settings are optional (`.env.local`): `API_ORIGIN` (backend for the `/v1` rewrite, default `http://localhost:3001`), `NEXT_PUBLIC_API_BASE_URL` (default `/v1`),
-`NEXT_PUBLIC_SOCKET_URL` (default `http://localhost:3001`). The browser calls its own origin and Next.js forwards `/v1/*` to the backend, so the httpOnly refresh cookie is first-party.
+`NEXT_PUBLIC_SOCKET_URL` (default `http://localhost:3001`; empty = the page's own origin, which the Docker build uses). The browser calls its own origin and Next.js forwards `/v1/*` to the backend, so the httpOnly refresh cookie is first-party.
 
 ## Folder structure
 
@@ -73,6 +73,16 @@ duplicate (the server returns the first order). Editing the cart starts a new id
 **Allergen safety.** The guest's allergies come from the table session. The menu marks each dish safe, adjustable (the offending ingredient is removable and is pre-selected for removal) or
 unsafe (cannot be ordered); `features/guest/dish-safety.ts` mirrors the server's rule for display, and the server checks again on every order.
 
+**Tables and QR codes.** Managers add, edit and remove areas and tables on *Tables & QR*. Each table is drawn from above (`components/shared/table-model`)
+with a numbered chair per seat (5 by default). Pressing a table plays the QR reveal (`features/staff/tables/qr-reveal.tsx`): the card grows out of the middle of
+the table and the code unfolds from its centre (a plain fade for people who prefer reduced motion). The picture is stored by the backend (Cloudinary or database) and can be
+downloaded, printed or copied; managers can replace a code. On the floor, pressing a table manages it and the small code button shows its QR code.
+
+**Scanning a table code.** `/scan` (linked from the home page, the table page and the guest header) opens the camera with an aiming frame, torch and camera switch
+where the device has them, and **Scan from a photo** as a fallback (denied permission, no camera, or a plain-http address, where browsers do not allow a live camera).
+Only TableSync table addresses are accepted, and only their path is used, so a code can never send a guest to another website
+(`features/scanner/parse-table-code.ts`). A phone's own camera app works too, provided `PUBLIC_WEB_URL` is an address the phone can reach.
+
 **Realtime.** One Socket.IO connection per signed-in role; each event invalidates the cached lists it affects (floor, orders, kitchen tickets, calls, bills), on every device. A 30-second refetch is the
 safety net if the socket is down.
 
@@ -90,8 +100,8 @@ npm run test:all      # all of the above
 Set `E2E_BASE_URL` (for example `http://localhost:8088`) to run the same tests against a running Docker deployment started with `--demo` instead of local processes.
 
 The browser tests (`e2e/`) cover: sign-in, return-to page, wrong credentials, contract validation, role guards, session restore and sign-out; the duplicate-request guard
-(a double tap sends one request) and the flaky-connection order retry; one end-to-end journey with three browsers on one table (guest joins with an allergy, orders, waiter approves, kitchen cooks with live
-updates, call staff, split, pay by card, close the table); and every manager page. They need the backend running with the demo data, create their own throwaway table, and clean up.
+(a double tap sends one request) and the flaky-connection order retry; table management (add, seats, QR reveal, guest link, replace, waiter view, remove and re-add); one end-to-end journey with three browsers on one table (guest joins with an allergy, orders, waiter approves, kitchen cooks with live
+updates, call staff, split, pay by card, close the table); the scanner (a generated video acts as the camera: join by scanning, foreign codes refused, permission and http fallbacks); and every manager page. They need the backend running with the demo data, create their own throwaway table, and clean up.
 Note that login is rate limited by the backend (5 a minute per account), so the tests sign in once per role per group.
 
 ## Conventions
