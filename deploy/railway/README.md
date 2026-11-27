@@ -115,6 +115,7 @@ With `MAIL_TRANSPORT=log`, receipt emails are logged rather than delivered. Phot
 
 - API `/health/ready` reports both database and Redis up.
 - A phone on mobile data can open the web link and join demo table T1.
+- A joined guest can open `/guest/play` directly and refresh; Menu Quiz appears when games are enabled, otherwise the page explains that games are switched off.
 - Staff can sign in, reload, and stay signed in.
 - A water or free-utensil request appears on the waiter board without a reload; claim and delivery update the guest screen.
 - A paid extra appears on the bill with the advertised price; free items stay free.

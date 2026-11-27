@@ -6,6 +6,25 @@ const phone = { viewport: { width: 390, height: 844 } };
 const answers = (page: Page) => page.getByRole('region', { name: 'Question' }).getByRole('button');
 
 test.describe('table games', () => {
+  test('guest can open the game page from a deep link and reload it', async ({ browser, request }) => {
+    const table = await createLiveTable(request);
+    const context = await browser.newContext(phone);
+    const page = await context.newPage();
+    try {
+      await joinAsGuest(page, table);
+      await page.goto('/guest/play');
+      await expect(page.getByRole('heading', { name: 'Play', exact: true })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Menu Quiz' })).toBeVisible();
+
+      await page.reload();
+      await expect(page.getByRole('heading', { name: 'Play', exact: true })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Menu Quiz' })).toBeVisible();
+    } finally {
+      await context.close();
+      await table.cleanup();
+    }
+  });
+
   test('two phones at one table play Menu Quiz together', async ({ browser, request }) => {
     test.setTimeout(90_000);
     const table = await createLiveTable(request);
