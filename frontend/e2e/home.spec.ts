@@ -100,6 +100,22 @@ test.describe('home page', () => {
     }
   });
 
+  test('on desktop the whole page fits the window without scrolling', async ({ page }) => {
+    // 1521 x 825 is a 1920 x 1080 laptop at 125% scaling; the others are common smaller windows.
+    for (const [width, height] of [[1521, 825], [1920, 960], [1440, 900], [1366, 650], [1280, 720], [1280, 600], [1100, 700], [1024, 620]]) {
+      await open(page, width, height);
+      const overflow = await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
+      expect(overflow, `extra height at ${width} x ${height}`).toBeLessThanOrEqual(0);
+      await expect(menuPhone(page), `menu phone at ${width} x ${height}`).toBeInViewport({ ratio: 1 });
+      // The page clips what spills out, so check the last point itself is on screen and below the buttons.
+      const last = page.getByRole('heading', { level: 2, name: POINTS[3] });
+      await expect(last, `last point at ${width} x ${height}`).toBeInViewport({ ratio: 1 });
+      const buttons = await box(page, link(page, 'View demo'));
+      const first = await box(page, page.getByRole('heading', { level: 2, name: POINTS[0] }));
+      expect(first.y, `points clear of the buttons at ${width} x ${height}`).toBeGreaterThanOrEqual(buttons.y + buttons.height);
+    }
+  });
+
   test('it stays dark for a visitor who uses the light theme', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await open(page, 1440, 900);
