@@ -78,7 +78,7 @@ test.describe('offline mode', () => {
 
     // A screen never opened before still opens, from the saved copy.
     await page.goto('/guest/help');
-    await expect(page.getByRole('heading', { name: 'Need something?' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Service requests', exact: true })).toBeVisible();
     await page.goto('/guest/menu');
 
     await addToCart(page, 'Garlic Naan');

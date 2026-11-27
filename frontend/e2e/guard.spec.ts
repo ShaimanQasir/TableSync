@@ -9,26 +9,46 @@ test.describe('one request at a time', () => {
       await joinAsGuest(page, table, 'Tapper');
       await page.goto('/guest/help');
 
-      // Hold the answer back so the second tap happens while the first request is still on the wire.
+      await page.getByRole('button', { name: 'Request Mineral water', exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: 'Mineral water', exact: true });
+
+      // Hold the request until the test has checked the pending state, independent of network speed.
       const posts: string[] = [];
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => { release = resolve; });
       await page.route('**/v1/guest/calls', async (route) => {
         if (route.request().method() === 'POST') {
           posts.push(route.request().postData() ?? '');
-          await new Promise((resolve) => setTimeout(resolve, 1500));
+          if (posts.length === 1) await held;
         }
         await route.continue();
       });
 
-      const water = page.getByRole('button', { name: 'Water' });
-      await water.dblclick();
-      await expect(water).toBeDisabled();
-      await expect(page.getByText(/called|on the way|asked/i).first()).toBeVisible();
-      expect(posts).toHaveLength(1);
+      const send = dialog.getByRole('button', { name: 'Send request', exact: true });
+      try {
+        await send.dblclick();
+        await expect(send).toBeDisabled();
+        await expect.poll(() => posts.length).toBe(1);
+        expect(JSON.parse(posts[0])).toMatchObject({ itemKey: 'mineral-water', quantity: 1 });
+      } finally {
+        release();
+      }
+      await expect(dialog).toHaveCount(0);
 
-      // Once the answer has arrived the same request is allowed again (the server then reports the call is already open).
-      await expect(water).toBeEnabled();
-      await water.click();
+      // Reopening an item already requested must not send it again.
+      await page.getByRole('button', { name: 'Request Mineral water', exact: true }).click();
+      await expect(dialog.getByRole('button', { name: 'Already requested', exact: true })).toBeDisabled();
+      expect(posts).toHaveLength(1);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+
+      // A different item can be requested after the first completes: the guard does not stay locked.
+      await page.getByRole('button', { name: 'Request Sparkling water', exact: true }).click();
+      const sparkling = page.getByRole('dialog', { name: 'Sparkling water', exact: true });
+      await sparkling.getByRole('button', { name: 'Send request', exact: true }).click();
       await expect.poll(() => posts.length).toBe(2);
+      await expect(sparkling).toHaveCount(0);
+      expect(JSON.parse(posts[1])).toMatchObject({ itemKey: 'sparkling-water', quantity: 1 });
     } finally {
       await table.cleanup();
     }

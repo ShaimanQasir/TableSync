@@ -34,7 +34,7 @@ test.describe('staff sign-in, navigation and route guards', () => {
     await signInThroughUi(page, 'waiter');
     await expect(page).toHaveURL(/\/staff$/);
     const nav = page.getByRole('complementary');
-    for (const item of ['Floor', 'Orders', 'Kitchen', 'Calls', 'Menu']) await expect(nav.getByRole('link', { name: item })).toBeVisible();
+    for (const item of ['Floor', 'Orders', 'Kitchen', 'Service requests', 'Menu']) await expect(nav.getByRole('link', { name: item, exact: true })).toBeVisible();
     for (const item of ['Reports', 'Team', 'Tables & QR']) await expect(nav.getByRole('link', { name: item })).toHaveCount(0);
     await page.goto('/staff/reports');
     await expect(page).toHaveURL(/\/staff$/);
