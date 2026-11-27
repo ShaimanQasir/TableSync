@@ -41,9 +41,9 @@ export const kitchenApi = {
 };
 
 export const callsApi = {
-  inbox: (branchId: string, state: 'open' | 'all') => http.get<Page<StaffCall>>(`/branches/${branchId}/calls`, { ...staff, query: { state, limit: 50 } }),
+  inbox: (branchId: string, state: 'open' | 'all', cursor?: string) => http.get<Page<StaffCall>>(`/branches/${branchId}/calls`, { ...staff, query: { state, limit: 100, cursor } }),
   claim: (callId: string) => http.post<unknown>(`/calls/${callId}/claim`, { ...staff, body: {} }),
-  resolve: (callId: string) => http.post<unknown>(`/calls/${callId}/resolve`, { ...staff, body: {} }),
+  resolve: ({ callId, unitPriceMinor }: { callId: string; unitPriceMinor?: number }) => http.post<unknown>(`/calls/${callId}/resolve`, { ...staff, body: { unitPriceMinor } }),
 };
 
 export const billingApi = {

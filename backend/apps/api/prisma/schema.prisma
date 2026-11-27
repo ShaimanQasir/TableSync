@@ -569,6 +569,13 @@ model StaffCall {
   guestId         String    @map("guest_id") @db.Uuid
   kind            CallKind
   note            String?
+  quantity        Int       @default(1) @db.SmallInt
+  itemKey         String?   @map("item_key")
+  itemName        String?   @map("item_name")
+  quotedUnitPriceMinor Int? @map("quoted_unit_price_minor")
+  unitPriceMinor  Int?      @map("unit_price_minor")
+  billId          String?   @map("bill_id") @db.Uuid
+  bill            Bill?     @relation(fields: [billId], references: [id], onDelete: Restrict)
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   claimedByUserId String?   @map("claimed_by_user_id") @db.Uuid
   claimedAt       DateTime? @map("claimed_at") @db.Timestamptz(6)
@@ -577,6 +584,7 @@ model StaffCall {
   claimedBy       User?     @relation(fields: [claimedByUserId], references: [id], onDelete: Restrict)
 
   @@index([guestId, createdAt], map: "ix_calls_guest_created")
+  @@index([billId], map: "ix_calls_bill")
   @@map("staff_calls")
 }
 
@@ -591,6 +599,7 @@ model Bill {
   lockedAt        DateTime?         @map("locked_at") @db.Timestamptz(6)
   session         TableSession      @relation(fields: [sessionId], references: [id], onDelete: Restrict)
   items           BillItem[]
+  serviceRequests StaffCall[]
   payments        Payment[]
   receipts        ReceiptDelivery[]
 

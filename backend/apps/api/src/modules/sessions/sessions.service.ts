@@ -114,6 +114,9 @@ export class SessionsService {
       if ((await this.repo.countUnsettledPayments(sessionId)) > 0) {
         throw conflict(ERROR_CODES.CONFLICT, 'Confirm or reject the pending payments before closing the table');
       }
+      if ((await this.repo.countUnbilledServiceRequests(sessionId)) > 0) {
+        throw conflict(ERROR_CODES.CONFLICT, 'Open a bill for the delivered service requests before closing the table');
+      }
       await this.repo.resolveOpenCalls(sessionId);
       await this.repo.closeSession(sessionId);
       await this.audit.record({ restaurantId, actorUserId: userId, action: 'session.close', entityType: 'session', entityId: sessionId });

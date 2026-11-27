@@ -1,4 +1,19 @@
-import type { PaymentMethod, PaymentState } from '@tablesync/contracts';
+import type { CallKind, PaymentMethod, PaymentState, SERVICE_ITEM_KEYS } from '@tablesync/contracts';
+
+export interface ServiceCatalogItem {
+  key: (typeof SERVICE_ITEM_KEYS)[number];
+  name: string;
+  description: string;
+  category: string;
+  kind: CallKind;
+  imagePath: string;
+  unitPriceMinor: number;
+}
+
+export interface ServiceCatalog {
+  currencyCode: string;
+  items: ServiceCatalogItem[];
+}
 
 export interface TableLanding {
   table: { id: string; label: string };
@@ -140,6 +155,7 @@ export interface Bill {
   createdAt: string;
   lockedAt: string | null;
   lines: BillLine[];
+  serviceRequests: { id: string; guestId: string; kind: string; name: string; note: string | null; quantity: number; unitPriceMinor: number; lineMinor: number }[];
   totals: BillTotals;
   guests: BillGuestShare[];
   payments: Payment[];

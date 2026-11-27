@@ -1,6 +1,6 @@
 import { Message, setResponseMessage } from '../../common/http/response-envelope';
 import { Body, Controller, Get, HttpCode, Param, Post, Query, Res } from '@nestjs/common';
-import { branchCallsQuery, createCallBody } from '@tablesync/contracts';
+import { branchCallsQuery, createCallBody, resolveCallBody } from '@tablesync/contracts';
 import type { Response } from 'express';
 import { CurrentGuest, CurrentUser, Guest, Scoped, Staff } from '../../common/auth/auth.decorators';
 import type { GuestPrincipal, StaffPrincipal } from '../../common/auth/principal';
@@ -12,6 +12,7 @@ import { CallsService } from './calls.service';
 
 class CreateCallDto extends createDto(createCallBody) {}
 class BranchCallsQueryDto extends createDto(branchCallsQuery) {}
+class ResolveCallDto extends createDto(resolveCallBody) {}
 
 @Controller()
 export class CallsController {
@@ -23,7 +24,7 @@ export class CallsController {
   @Guest()
   @RateLimit('call')
   async create(@CurrentGuest() guest: GuestPrincipal, @Body() body: CreateCallDto, @Res({ passthrough: true }) res: Response) {
-    const { call, created } = await this.calls.create(guest.guestId, guest.sessionId, body.kind, body.note);
+    const { call, created } = await this.calls.create(guest.guestId, guest.sessionId, body.kind, body.note, body.quantity, body.itemKey, body.expectedUnitPriceMinor);
     res.status(created ? 201 : 200);
     if (!created) setResponseMessage(res, 'Staff were already called');
     return call;
@@ -34,6 +35,13 @@ export class CallsController {
   @Guest(false)
   mine(@CurrentGuest() guest: GuestPrincipal) {
     return this.calls.listForGuest(guest.guestId);
+  }
+
+  @Get('guest/service-items')
+  @Message('Service items loaded')
+  @Guest(false)
+  catalog(@CurrentGuest() guest: GuestPrincipal) {
+    return this.calls.catalog(guest.sessionId);
   }
 
   @Get('branches/:branchId/calls')
@@ -58,7 +66,7 @@ export class CallsController {
   @Staff(...FLOOR)
   @Scoped('call', 'callId')
   @HttpCode(200)
-  resolve(@Param() p: CallParams) {
-    return this.calls.resolve(p.callId);
+  resolve(@Param() p: CallParams, @Body() body: ResolveCallDto, @CurrentUser() user: StaffPrincipal) {
+    return this.calls.resolve(p.callId, body.unitPriceMinor, user.userId);
   }
 }

@@ -20,6 +20,7 @@ export function renderReceipt(place: string, bill: BillView): string {
   const pays = bill.payments.filter((p) => p.state === 'CONFIRMED').map((p) => `  ${p.method.padEnd(14)} ${money(p.amountMinor).padStart(12)}${p.tipMinor ? `  (tip ${money(p.tipMinor)})` : ''}`);
   return [
     `Receipt - ${place}`, '', ...rows, '',
+    ...(bill.serviceRequests.length ? ['Service requests:', ...bill.serviceRequests.map((r) => `${String(r.quantity).padStart(2)} x ${r.name.padEnd(24)} ${money(r.lineMinor).padStart(12)}`), ''] : []),
     `Subtotal        ${money(bill.totals.subtotalMinor).padStart(12)}`,
     `Service charge  ${money(bill.totals.serviceMinor).padStart(12)}`,
     `Tax             ${money(bill.totals.taxMinor).padStart(12)}`,

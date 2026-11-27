@@ -18,7 +18,20 @@ export const useKitchenBoard = (branchId: string | null) =>
   useQuery({ queryKey: keys.kds(branchId ?? ''), queryFn: () => kitchenApi.board(branchId as string), enabled: branchId !== null, refetchInterval: SAFETY_NET_MS });
 
 export const useCallInbox = (branchId: string | null, state: 'open' | 'all') =>
-  useQuery({ queryKey: [...keys.calls(branchId ?? ''), state], queryFn: () => callsApi.inbox(branchId as string, state), enabled: branchId !== null, refetchInterval: SAFETY_NET_MS });
+  useQuery({
+    queryKey: [...keys.calls(branchId ?? ''), state],
+    queryFn: async () => {
+      const page = await callsApi.inbox(branchId as string, state);
+      // Every open request stays visible, including during a busy service.
+      while (state === 'open' && page.nextCursor) {
+        const next = await callsApi.inbox(branchId as string, state, page.nextCursor);
+        page.items.push(...next.items);
+        page.nextCursor = next.nextCursor;
+      }
+      return page;
+    },
+    enabled: branchId !== null, refetchInterval: 5000,
+  });
 
 export const useStockouts = (branchId: string | null) =>
   useQuery({ queryKey: keys.stockouts(branchId ?? ''), queryFn: () => kitchenApi.stockouts(branchId as string), enabled: branchId !== null });
@@ -84,7 +97,7 @@ export const useKitchenActions = (branchId: string) => ({
 
 export const useCallActions = (branchId: string) => ({
   claim: useAction(callsApi.claim, [keys.calls(branchId)]),
-  resolve: useAction(callsApi.resolve, [keys.calls(branchId), keys.floor(branchId)]),
+  resolve: useAction(callsApi.resolve, [keys.calls(branchId), keys.floor(branchId), ['bill']]),
 });
 
 export const useStockoutActions = (branchId: string) => ({

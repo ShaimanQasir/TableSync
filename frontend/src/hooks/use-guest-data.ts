@@ -28,12 +28,13 @@ export function useMenu() {
 
 export const useGuestSession = () => useQuery({ queryKey: keys.guest.session, queryFn: guestApi.session });
 export const useGuestOrders = (scope: 'mine' | 'table') => useQuery({ queryKey: [...keys.guest.orders, scope], queryFn: () => guestApi.orders(scope), refetchInterval: 30_000 });
-export const useGuestCalls = () => useQuery({ queryKey: keys.guest.calls, queryFn: guestApi.calls });
+export const useGuestCalls = () => useQuery({ queryKey: keys.guest.calls, queryFn: guestApi.calls, refetchInterval: 5000 });
+export const useServiceItems = () => useQuery({ queryKey: keys.guest.serviceItems, queryFn: guestApi.serviceItems });
 export const useGuestBills = () => useQuery({ queryKey: keys.guest.bills, queryFn: guestApi.bills, refetchInterval: 30_000 });
 
 export const useSavePreferences = () => useAction(guestApi.savePreferences, [keys.guest.session]);
 export const useCancelOrder = () => useAction(guestApi.cancelOrder, [keys.guest.orders]);
-export const useCallStaff = () => useAction(guestApi.callStaff, [keys.guest.calls]);
+export const useCallStaff = () => useAction(guestApi.callStaff, [keys.guest.calls, keys.guest.serviceItems]);
 export const useClaimShares = () => useAction((v: { billId: string; claims: { orderItemId: string; weight: number }[] }) => guestApi.claimShares(v.billId, { claims: v.claims }), [keys.guest.bills]);
 export const useSubmitReview = () => useAction(guestApi.review);
 export const useEmailReceipt = () => useAction((v: { billId: string; email: string }) => guestApi.emailReceipt(v.billId, v.email));

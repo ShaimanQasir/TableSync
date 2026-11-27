@@ -19,7 +19,7 @@ const TABS = [
   { href: ROUTES.guest.menu, label: 'Menu', icon: UtensilsCrossed },
   { href: ROUTES.guest.orders, label: 'Orders', icon: ScrollText },
   { href: ROUTES.guest.bill, label: 'Bill', icon: Receipt },
-  { href: ROUTES.guest.help, label: 'Help', icon: BellRing },
+  { href: ROUTES.guest.help, label: 'Requests', icon: BellRing },
 ] as const;
 
 /** Phone layout: a slim header with the table, and a bottom tab bar for the four things a guest does. */
@@ -33,7 +33,7 @@ export function GuestShell({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-2xl flex-col">
       <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b bg-background/85 px-4 py-3 backdrop-blur">
-        <Logo compact href={ROUTES.guest.menu} />
+        <Logo compact />
         <div className="min-w-0 flex-1 text-center">
           <p className="truncate text-sm font-semibold">{join?.restaurant.name}</p>
           <p className="truncate text-xs text-muted-foreground">Table {join?.table.label}</p>

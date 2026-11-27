@@ -53,7 +53,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[16rem_1fr]">
       <aside className="sticky top-0 hidden h-screen print:hidden! flex-col gap-6 border-r bg-sidebar p-4 lg:flex">
-        <Logo href={ROUTES.staff.floor} className="px-2" />
+        <Logo className="px-2" />
         <NavLinks items={items} />
       </aside>
 
@@ -75,7 +75,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="left" className="w-72 p-4">
           <SheetTitle className="sr-only">Navigation</SheetTitle>
-          <Logo href={ROUTES.staff.floor} className="px-2" />
+          <Logo className="px-2" />
           <NavLinks items={items} onNavigate={() => setOpen(false)} />
         </SheetContent>
       </Sheet>

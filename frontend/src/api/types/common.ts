@@ -82,6 +82,12 @@ export interface CallRequest {
   id: string;
   kind: string;
   note: string | null;
+  quantity: number;
+  unitPriceMinor: number | null;
+  itemKey: string | null;
+  itemName: string | null;
+  quotedUnitPriceMinor: number | null;
+  billId: string | null;
   createdAt: string;
   claimedAt: string | null;
   resolvedAt: string | null;

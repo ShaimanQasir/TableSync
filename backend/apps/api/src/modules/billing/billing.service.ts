@@ -31,9 +31,10 @@ export class BillingService {
         const ctx = await this.requireContext(sessionId);
         const bill = await this.repo.createBill(sessionId, ctx.taxRateBp, ctx.serviceChargeBp);
         const items = await this.repo.billableItemIds(sessionId);
-        if (items.length === 0) throw unprocessable(ERROR_CODES.BILL_EMPTY, 'There is nothing to bill at this table yet');
+        const serviceRequests = await this.repo.addServiceRequests(bill.id, sessionId);
+        if (items.length === 0 && serviceRequests === 0) throw unprocessable(ERROR_CODES.BILL_EMPTY, 'There is nothing to bill at this table yet');
         await this.repo.addItems(bill.id, items.map((i) => i.id));
-        await this.audit.record({ restaurantId, actorUserId: userId, action: 'bill.open', entityType: 'bill', entityId: bill.id, payload: { items: items.length } });
+        await this.audit.record({ restaurantId, actorUserId: userId, action: 'bill.open', entityType: 'bill', entityId: bill.id, payload: { items: items.length, serviceRequests } });
         await this.announce(sessionId, bill.id);
         return this.viewOf(bill.id);
       });

@@ -31,11 +31,23 @@ export function toBillView(bill: BillRow, guests: SessionGuest[], defaultLocale:
     id: p.id, guestId: p.guestId, method: p.method, amountMinor: p.amountMinor, tipMinor: p.tipMinor,
     state: derivePaymentState(p), failureReason: p.failureReason, createdAt: p.createdAt,
   }));
+  const serviceRequests = bill.serviceRequests.map((r) => ({
+    id: r.id, guestId: r.guestId, kind: r.kind,
+    name: r.itemName ?? (r.kind === 'OTHER' ? r.note ?? 'Other item' : r.kind === 'WATER' ? 'Water' : 'Extra utensils'),
+    note: r.note, quantity: r.quantity, unitPriceMinor: r.unitPriceMinor ?? 0,
+    lineMinor: r.quantity * (r.unitPriceMinor ?? 0),
+  }));
 
-  const participants = new Set([...lines.map((l) => l.orderedBy), ...lines.flatMap((l) => l.claims.map((c) => c.guestId)), ...payments.flatMap((p) => (p.guestId ? [p.guestId] : []))]);
-  const moneyLines = lines.map((l) => ({ orderItemId: l.orderItemId, lineMinor: l.lineMinor }));
+  const participants = new Set([...lines.map((l) => l.orderedBy), ...serviceRequests.map((r) => r.guestId), ...lines.flatMap((l) => l.claims.map((c) => c.guestId)), ...payments.flatMap((p) => (p.guestId ? [p.guestId] : []))]);
+  const moneyLines = [...lines.map((l) => ({ orderItemId: l.orderItemId, lineMinor: l.lineMinor })), ...serviceRequests.map((r) => ({ orderItemId: r.id, lineMinor: r.lineMinor }))];
+  // Extras belong to the requesting guest; food can still be shared independently.
+  const foodParticipants = [...new Set([...lines.map((l) => l.orderedBy), ...lines.flatMap((l) => l.claims.map((c) => c.guestId))])];
+  const claims = [
+    ...lines.flatMap((l) => (l.claims.length ? l.claims : foodParticipants.map((guestId) => ({ guestId, weight: 1 }))).map((c) => ({ orderItemId: l.orderItemId, ...c }))),
+    ...serviceRequests.map((r) => ({ orderItemId: r.id, guestId: r.guestId, weight: 1 })),
+  ];
   const { totals, perGuest } = participants.size > 0
-    ? allocateBill({ lines: moneyLines, claims: lines.flatMap((l) => l.claims.map((c) => ({ orderItemId: l.orderItemId, ...c }))), guestIds: [...participants], serviceBp: bill.serviceChargeBp, taxBp: bill.taxRateBp })
+    ? allocateBill({ lines: moneyLines, claims, guestIds: [...participants], serviceBp: bill.serviceChargeBp, taxBp: bill.taxRateBp })
     : { totals: computeBillTotals(moneyLines, bill.serviceChargeBp, bill.taxRateBp), perGuest: [] };
   const settlement = settleBill(totals.totalMinor, perGuest.map((g) => ({ guestId: g.guestId, totalMinor: g.totalMinor })), payments);
   const nameOf = new Map(guests.map((g) => [g.id, g]));
@@ -49,6 +61,7 @@ export function toBillView(bill: BillRow, guests: SessionGuest[], defaultLocale:
     createdAt: bill.createdAt,
     lockedAt: bill.lockedAt,
     lines,
+    serviceRequests,
     totals,
     guests: perGuest.map((g) => {
       const s = settlement.guests.find((x) => x.guestId === g.guestId);

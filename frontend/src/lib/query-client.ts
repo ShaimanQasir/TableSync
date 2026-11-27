@@ -16,7 +16,7 @@ const SAVED_FOR_MS = 24 * 60 * 60_000;
 const SAVED_ROOTS = ['menu', 'guest', 'reference'] as const;
 
 /** Raise when the shape of saved data changes, so an old copy is dropped instead of misread. */
-const SAVED_DATA_VERSION = '1';
+const SAVED_DATA_VERSION = '3';
 
 export const createQueryClient = (): QueryClient => {
   const client = new QueryClient({

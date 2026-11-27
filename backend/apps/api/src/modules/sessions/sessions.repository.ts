@@ -44,6 +44,10 @@ export class SessionsRepository {
     return this.prisma.db.payment.count({ where: { bill: { sessionId }, confirmedAt: null, failedAt: null } });
   }
 
+  countUnbilledServiceRequests(sessionId: string) {
+    return this.prisma.db.staffCall.count({ where: { guest: { sessionId }, resolvedAt: { not: null }, unitPriceMinor: { gt: 0 }, billId: null } });
+  }
+
   async resolveOpenCalls(sessionId: string): Promise<void> {
     await this.prisma.db.staffCall.updateMany({ where: { guest: { sessionId }, resolvedAt: null }, data: { resolvedAt: new Date() } });
   }

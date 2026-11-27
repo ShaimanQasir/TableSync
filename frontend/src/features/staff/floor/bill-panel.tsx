@@ -46,6 +46,7 @@ export function BillPanel({ sessionId, billId, branchId }: { sessionId: string; 
             )}
           </div>
           <BillSummary bill={data} />
+          {data.status !== 'OPEN' && <LoadingButton variant="outline" loading={open.isPending} onClick={() => open.mutate()}><Receipt /> Open bill for new items and extras</LoadingButton>}
           {data.payments.length > 0 && (
             <div className="space-y-2">
               <h4 className="text-sm font-medium">Payments</h4>

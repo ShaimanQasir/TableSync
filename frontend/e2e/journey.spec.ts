@@ -68,14 +68,16 @@ test('guest orders, waiter approves, kitchen cooks, the guest splits and pays, t
       await ticket.getByRole('button', { name: 'Served' }).click();
     });
 
-    await test.step('guest calls for water and the waiter claims and resolves it', async () => {
+    await test.step('guest requests a free glass and the waiter delivers it', async () => {
       await guest.goto('/guest/help');
-      await guest.getByRole('button', { name: 'Water' }).click();
+      await guest.getByRole('button', { name: 'Request Extra glass', exact: true }).click();
+      await guest.getByRole('button', { name: 'Send request' }).click();
       await waiter.goto('/staff/calls');
       await expect(waiter.getByText(`Table ${table.label}`)).toBeVisible(live);
       await waiter.getByRole('button', { name: 'Claim' }).first().click();
-      await waiter.getByRole('button', { name: 'Resolve' }).first().click();
-      await expect(waiter.getByText('Resolved')).toBeVisible();
+      await waiter.getByRole('button', { name: 'Mark delivered' }).first().click();
+      await expect(waiter.getByText(`Table ${table.label}`, { exact: true })).toHaveCount(0);
+      await expect(guest.getByText('Delivered', { exact: true })).toBeVisible(live);
     });
 
     await test.step('waiter opens the bill from the floor', async () => {

@@ -7,6 +7,7 @@ export const keys = {
     session: ['guest', 'session'] as const,
     orders: ['guest', 'orders'] as const,
     calls: ['guest', 'calls'] as const,
+    serviceItems: ['guest', 'service-items'] as const,
     bills: ['guest', 'bills'] as const,
   },
   restaurant: (restaurantId: string) => ['restaurant', restaurantId] as const,

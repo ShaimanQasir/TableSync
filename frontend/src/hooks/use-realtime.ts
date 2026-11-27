@@ -3,6 +3,9 @@
 import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { SOCKET_EVENTS } from '@tablesync/contracts';
 import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+import { ROUTES } from '@/config/routes';
 import { env } from '@/config/env';
 import { connectRealtime } from '@/realtime/socket';
 
@@ -35,6 +38,7 @@ const GUEST_REFRESH: Record<string, string[]> = {
 /** Keeps every cached list in step with the server: a socket event refreshes the lists it affects, on this and every other device. */
 export function useRealtime(token: string | null, audience: 'staff' | 'guest'): void {
   const queryClient = useQueryClient();
+  const router = useRouter();
   useEffect(() => {
     if (!token) return;
     const table = audience === 'staff' ? STAFF_REFRESH : GUEST_REFRESH;
@@ -42,8 +46,13 @@ export function useRealtime(token: string | null, audience: 'staff' | 'guest'): 
     return connectRealtime({
       url: env.socketUrl,
       token,
-      onEvent: (event) => refresh(table[event] ?? []),
+      onEvent: (event) => {
+        refresh(table[event] ?? []);
+        if (audience === 'staff' && event === SOCKET_EVENTS.CALL_CREATED) {
+          toast.info('A table needs service', { duration: 15000, action: { label: 'View requests', onClick: () => router.push(ROUTES.staff.calls) } });
+        }
+      },
       onReconnect: () => void queryClient.invalidateQueries(),
     });
-  }, [token, audience, queryClient]);
+  }, [token, audience, queryClient, router]);
 }

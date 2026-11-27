@@ -23,9 +23,8 @@ export function BillView() {
       <PageHeader title="The bill" description="Tick what you had, then pay your own share." />
       <QueryBoundary query={bills}>
         {({ bills: list }) => {
-          const bill = list.at(-1);
-          if (!bill) return <EmptyState icon={Receipt} title="No bill yet" description="When you are ready to pay, ask your waiter to open the bill." />;
-          return <CurrentBill key={bill.id} bill={bill} guestId={guestId} />;
+          if (list.length === 0) return <EmptyState icon={Receipt} title="No bill yet" description="When you are ready to pay, ask your waiter to open the bill." />;
+          return list.map((bill) => <CurrentBill key={bill.id} bill={bill} guestId={guestId} />);
         }}
       </QueryBoundary>
     </>
@@ -41,7 +40,7 @@ function CurrentBill({ bill, guestId }: { bill: GuestBill; guestId: string }) {
   return (
     <div className="space-y-6">
       <ToneBadge tone={bill.status === 'PAID' ? 'success' : bill.status === 'LOCKED' ? 'warning' : 'info'}>{humanize(bill.status)}</ToneBadge>
-      <ClaimItems bill={bill} guestId={guestId} />
+      {bill.lines.length > 0 && <ClaimItems bill={bill} guestId={guestId} />}
       <BillSummary bill={bill} highlightGuestId={guestId} />
       {iOwe && bill.status === 'LOCKED' && !waitingOnStaff && <PayDialog billId={bill.id} dueMinor={mine.outstandingMinor} />}
       {iOwe && bill.status === 'OPEN' && <p className="text-center text-sm text-muted-foreground">Your waiter will lock the bill when everyone has chosen their dishes. Then you can pay.</p>}

@@ -6,6 +6,10 @@ import { lockOpenSession } from '../../database/session-lock';
 
 const BILL_SELECT = {
   id: true, sessionId: true, taxRateBp: true, serviceChargeBp: true, createdAt: true, lockedAt: true,
+  serviceRequests: {
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: { id: true, guestId: true, kind: true, note: true, itemName: true, quantity: true, unitPriceMinor: true },
+  },
   items: {
     orderBy: { orderItemId: 'asc' },
     select: {
@@ -86,6 +90,14 @@ export class BillingRepository {
 
   createBill(sessionId: string, taxRateBp: number, serviceChargeBp: number) {
     return this.db.bill.create({ data: { sessionId, taxRateBp, serviceChargeBp }, select: { id: true } });
+  }
+
+  async addServiceRequests(billId: string, sessionId: string): Promise<number> {
+    const { count } = await this.db.staffCall.updateMany({
+      where: { guest: { sessionId }, resolvedAt: { not: null }, unitPriceMinor: { gt: 0 }, billId: null },
+      data: { billId },
+    });
+    return count;
   }
 
   async addItems(billId: string, orderItemIds: string[]): Promise<void> {

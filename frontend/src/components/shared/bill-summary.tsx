@@ -8,6 +8,20 @@ export function BillSummary({ bill, highlightGuestId }: { bill: Bill; highlightG
   const settledPercent = bill.totals.totalMinor > 0 ? Math.min(100, Math.round((bill.paidMinor / bill.totals.totalMinor) * 100)) : 0;
   return (
     <div className="space-y-4">
+      {bill.serviceRequests.length > 0 && (
+        <section className="space-y-2" aria-label="Service request charges">
+          <h3 className="text-sm font-semibold">Service requests</h3>
+          <ul className="divide-y rounded-xl border">
+            {bill.serviceRequests.map((request) => (
+              <li key={request.id} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
+                <span>{request.quantity} × {request.name}<span className="block text-xs text-muted-foreground">{bill.guests.find((g) => g.guestId === request.guestId)?.displayName || 'Requesting guest'}</span></span>
+                <Money minor={request.lineMinor} />
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-muted-foreground">These charges are assigned to the guest who requested them.</p>
+        </section>
+      )}
       <dl className="space-y-1.5 text-sm">
         <Row label="Subtotal" minor={bill.totals.subtotalMinor} />
         <Row label={`Service charge (${basisPoints(bill.serviceChargeBp)})`} minor={bill.totals.serviceMinor} />
