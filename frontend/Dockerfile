@@ -15,7 +15,7 @@ COPY backend/package.json backend/package-lock.json ./
 COPY backend/apps/api/package.json apps/api/
 COPY backend/packages/contracts/package.json packages/contracts/
 COPY backend/packages/domain/package.json packages/domain/
-RUN --mount=type=cache,target=/root/.npm,sharing=locked npm ci --workspace=@tablesync/contracts
+RUN npm ci --workspace=@tablesync/contracts
 COPY backend/tsconfig.base.json ./
 COPY backend/packages/contracts packages/contracts
 RUN npm run build --workspace=@tablesync/contracts
@@ -26,14 +26,15 @@ WORKDIR /app
 COPY --from=contracts /app/backend /app/backend
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./
-RUN --mount=type=cache,target=/root/.npm,sharing=locked npm ci
+RUN npm ci
 COPY frontend/ ./
 # Fixed at build time: where `/v1/*` is forwarded if the app is reached without the reverse proxy.
 ARG API_ORIGIN=http://api:3001
+ARG NEXT_PUBLIC_SOCKET_URL=
 # Versions the offline worker; pass the commit (CI does). Empty = a new id per build.
 ARG BUILD_ID=
 # Empty socket address = the page's own origin, which the reverse proxy forwards to the API (works for any domain).
-ENV API_ORIGIN=${API_ORIGIN} NEXT_PUBLIC_SOCKET_URL= BUILD_ID=${BUILD_ID}
+ENV API_ORIGIN=${API_ORIGIN} NEXT_PUBLIC_SOCKET_URL=${NEXT_PUBLIC_SOCKET_URL} BUILD_ID=${BUILD_ID}
 RUN npm run build
 
 # 3. Run: only the traced standalone server, static assets and public files.

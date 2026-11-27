@@ -13,6 +13,7 @@ The two folders are independent: the backend runs and is fully tested without th
 small `@tablesync/contracts` package (request schemas, enums, error codes, socket event names).
 
 * **Run everything with Docker (one command):** `bash deploy/up.sh`, see [deploy/README.md](deploy/README.md)
+* **Public hackathon demo on Railway:** see [deploy/railway/README.md](deploy/railway/README.md) for the web app, API, PostgreSQL and Redis in one project
 * **Run the backend:** see [backend/README.md](backend/README.md)
 * **Run the web app:** see [frontend/README.md](frontend/README.md)
 * **Build another client (mobile) against the API:** read [backend/docs/frontend-integration.md](backend/docs/frontend-integration.md); the web app's `src/api` folder is framework-free and a good starting point
