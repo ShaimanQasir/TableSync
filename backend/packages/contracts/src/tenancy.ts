@@ -22,6 +22,7 @@ const branchShape = {
   serviceChargeBp: z.int().min(0).max(10000),
   autoApproveOrders: z.boolean(),
   selfOpenSessions: z.boolean(),
+  gamesEnabled: z.boolean(),
   wifiSsid: z.string().trim().min(1).max(64).nullable(),
   wifiPassword: z.string().min(1).max(64).nullable(),
 };
@@ -40,6 +41,7 @@ export const createBranchBody = z
     serviceChargeBp: branchShape.serviceChargeBp.default(0),
     autoApproveOrders: branchShape.autoApproveOrders.default(false),
     selfOpenSessions: branchShape.selfOpenSessions.default(true),
+    gamesEnabled: branchShape.gamesEnabled.default(true),
     wifiSsid: branchShape.wifiSsid.optional(),
     wifiPassword: branchShape.wifiPassword.optional(),
   })

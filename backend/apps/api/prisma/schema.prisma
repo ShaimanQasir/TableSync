@@ -203,6 +203,7 @@ model Branch {
   serviceChargeBp   Int                  @default(0) @map("service_charge_bp")
   autoApproveOrders Boolean              @default(false) @map("auto_approve_orders")
   selfOpenSessions  Boolean              @default(true) @map("self_open_sessions")
+  gamesEnabled      Boolean              @default(true) @map("games_enabled")
   wifiSsid          String?              @map("wifi_ssid")
   wifiPassword      String?              @map("wifi_password")
   archivedAt        DateTime?            @map("archived_at") @db.Timestamptz(6)
@@ -281,6 +282,7 @@ model TableSession {
   openedBy       User?       @relation(fields: [openedByUserId], references: [id], onDelete: Restrict)
   guests         Guest[]
   bills          Bill[]
+  games          GameMatch[]
 
   @@index([diningTableId], map: "ix_sessions_table")
   @@map("table_sessions")
@@ -301,6 +303,7 @@ model Guest {
   shares      BillItemShare[]
   payments    Payment[]
   review      Review?
+  games       GameMatchPlayer[]
 
   @@unique([sessionId, deviceUuid], map: "uq_guests_session_device")
   @@unique([sessionId, seatNo], map: "uq_guests_session_seat")
@@ -691,4 +694,42 @@ model AuditLog {
   @@index([restaurantId, createdAt(sort: Desc)], map: "ix_audit_restaurant_created")
   @@index([entityType, entityId], map: "ix_audit_entity")
   @@map("audit_logs")
+}
+
+// ───────────── Table games ─────────────
+
+enum GameEndReason {
+  COMPLETED
+  ABANDONED
+  TABLE_CLOSED
+
+  @@map("game_end_reason")
+}
+
+/// A finished table game. Live matches are kept in Redis; only the result is permanent.
+model GameMatch {
+  id        String            @id @db.Uuid
+  sessionId String            @map("session_id") @db.Uuid
+  gameKey   String            @map("game_key")
+  startedAt DateTime          @map("started_at") @db.Timestamptz(6)
+  endedAt   DateTime          @map("ended_at") @db.Timestamptz(6)
+  endReason GameEndReason     @map("end_reason")
+  session   TableSession      @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  players   GameMatchPlayer[]
+
+  @@index([sessionId], map: "ix_game_matches_session")
+  @@map("game_matches")
+}
+
+model GameMatchPlayer {
+  matchId   String    @map("match_id") @db.Uuid
+  guestId   String    @map("guest_id") @db.Uuid
+  score     Int
+  placement Int       @db.SmallInt
+  match     GameMatch @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  guest     Guest     @relation(fields: [guestId], references: [id], onDelete: Restrict)
+
+  @@id([matchId, guestId])
+  @@index([guestId], map: "ix_game_players_guest")
+  @@map("game_match_players")
 }

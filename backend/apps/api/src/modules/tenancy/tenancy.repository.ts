@@ -5,7 +5,7 @@ import { PrismaService } from '../../database/prisma.service';
 
 const BRANCH_SELECT = {
   id: true, restaurantId: true, name: true, timezone: true, taxRateBp: true, serviceChargeBp: true,
-  autoApproveOrders: true, selfOpenSessions: true, wifiSsid: true, wifiPassword: true, archivedAt: true,
+  autoApproveOrders: true, selfOpenSessions: true, gamesEnabled: true, wifiSsid: true, wifiPassword: true, archivedAt: true,
 } satisfies Prisma.BranchSelect;
 
 const MEMBER_SELECT = {

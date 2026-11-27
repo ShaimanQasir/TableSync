@@ -10,6 +10,7 @@ export class SocketAdapter extends IoAdapter {
   }
 
   override createIOServer(port: number, options?: ServerOptions) {
-    return super.createIOServer(port, { ...options, cors: { origin: this.config.CORS_ORIGINS, credentials: true } } as ServerOptions);
+    // Phones only ever send small messages, so anything large is refused outright.
+    return super.createIOServer(port, { ...options, maxHttpBufferSize: 16_000, cors: { origin: this.config.CORS_ORIGINS, credentials: true } } as ServerOptions);
   }
 }

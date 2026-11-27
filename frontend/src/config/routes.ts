@@ -25,6 +25,7 @@ export const ROUTES = {
     orders: '/guest/orders',
     bill: '/guest/bill',
     help: '/guest/help',
+    play: '/guest/play',
   },
   /** What a table's QR code points at. */
   tableEntry: (restaurantSlug: string, qrToken: string) => `/r/${restaurantSlug}/t/${qrToken}`,

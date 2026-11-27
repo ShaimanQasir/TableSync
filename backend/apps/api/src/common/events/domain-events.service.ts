@@ -6,6 +6,8 @@ import { PrismaService } from '../../database/prisma.service';
 export const REALTIME_TOPIC = 'realtime.broadcast';
 /** Published after a staff member's role is changed or removed: their live sockets must be dropped. */
 export const STAFF_ACCESS_CHANGED_TOPIC = 'staff.access_changed';
+/** Published after a table's session is closed: whatever its guests still have open must end. */
+export const SESSION_CLOSED_TOPIC = 'session.closed';
 
 export interface RealtimeMessage {
   event: SocketEventName;

@@ -40,7 +40,7 @@ export interface GuestJoin {
   guest: { id: string; displayName: string; seatNo: number };
   session: { id: string };
   table: { id: string; label: string };
-  branch: { id: string; name: string; wifi: WifiCard };
+  branch: { id: string; name: string; wifi: WifiCard; gamesEnabled?: boolean };
   restaurant: RestaurantSummary;
 }
 

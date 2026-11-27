@@ -7,7 +7,7 @@ export interface LockedSession {
 }
 
 const BRANCH_SELECT = {
-  id: true, name: true, archivedAt: true, selfOpenSessions: true, wifiSsid: true, wifiPassword: true,
+  id: true, name: true, archivedAt: true, selfOpenSessions: true, gamesEnabled: true, wifiSsid: true, wifiPassword: true,
   restaurant: { select: { id: true, slug: true, name: true, defaultLocaleCode: true, currencyCode: true } },
 } as const;
 

@@ -20,7 +20,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   generateBuildId: () => BUILD_ID,
   env: { NEXT_PUBLIC_BUILD_ID: BUILD_ID },
-  transpilePackages: ['@tablesync/contracts'],
+  transpilePackages: ['@tablesync/contracts', '@tablesync/games'],
   turbopack: {
     root: MONOREPO_ROOT,
     rules: { '*.css': { loaders: ['@tailwindcss/turbopack'], as: '*.css' } },

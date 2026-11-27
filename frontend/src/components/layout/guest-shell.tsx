@@ -1,6 +1,6 @@
 'use client';
 
-import { BellRing, Receipt, ScanLine, ScrollText, UtensilsCrossed } from 'lucide-react';
+import { BellRing, Gamepad2, Receipt, ScanLine, ScrollText, UtensilsCrossed } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -20,6 +20,7 @@ const TABS = [
   { href: ROUTES.guest.orders, label: 'Orders', icon: ScrollText },
   { href: ROUTES.guest.bill, label: 'Bill', icon: Receipt },
   { href: ROUTES.guest.help, label: 'Requests', icon: BellRing },
+  { href: ROUTES.guest.play, label: 'Play', icon: Gamepad2 },
 ] as const;
 
 /** Phone layout: a slim header with the table, and a bottom tab bar for the four things a guest does. */
@@ -29,6 +30,8 @@ export function GuestShell({ children }: { children: ReactNode }) {
   const join = useGuestStore((s) => s.join);
   useRealtime(token, 'guest');
   useOrderOutbox();
+  // A branch can switch games off. A visit saved before games existed has no answer yet, which means they are on.
+  const tabs = TABS.filter((tab) => tab.href !== ROUTES.guest.play || join?.branch.gamesEnabled !== false);
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-2xl flex-col">
@@ -48,8 +51,8 @@ export function GuestShell({ children }: { children: ReactNode }) {
       {/* On every guest screen, so an order sent back by the restaurant is noticed wherever the guest is. */}
       <CartBar />
       <nav aria-label="Guest navigation" className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/90 backdrop-blur">
-        <ul className="mx-auto grid max-w-2xl grid-cols-4">
-          {TABS.map(({ href, label, icon: Icon }) => {
+        <ul className={cn('mx-auto grid max-w-2xl', tabs.length === 5 ? 'grid-cols-5' : 'grid-cols-4')}>
+          {tabs.map(({ href, label, icon: Icon }) => {
             const active = pathname === href;
             return (
               <li key={href}>

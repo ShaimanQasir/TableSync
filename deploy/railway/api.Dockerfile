@@ -8,6 +8,7 @@ COPY backend/package.json backend/package-lock.json ./
 COPY backend/apps/api/package.json apps/api/
 COPY backend/packages/contracts/package.json packages/contracts/
 COPY backend/packages/domain/package.json packages/domain/
+COPY backend/packages/games/package.json packages/games/
 RUN npm ci
 COPY backend/tsconfig.base.json ./
 COPY backend/packages packages
