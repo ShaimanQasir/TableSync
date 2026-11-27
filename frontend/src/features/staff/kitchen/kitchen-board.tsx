@@ -42,7 +42,7 @@ export function KitchenBoard() {
             <div className="grid gap-4 lg:grid-cols-3">
               {LANES.map(({ key, title, icon: Icon }) => (
                 <section key={key} className="space-y-3 rounded-2xl bg-muted/50 p-3" aria-label={title}>
-                  <h2 className="flex items-center gap-2 px-1 text-sm font-medium"><Icon className="size-4 text-primary" /> {title} <span className="text-muted-foreground">({data[key].length})</span></h2>
+                  <h2 className="flex items-center gap-2 px-1 text-sm font-medium"><Icon className="size-4 text-brand" /> {title} <span className="text-muted-foreground">({data[key].length})</span></h2>
                   {branchId && data[key].map((ticket, index) => (
                     <FadeIn key={ticket.id} index={index}>
                       <TicketCard ticket={ticket} lane={key} branchId={branchId} />
@@ -63,7 +63,7 @@ function TicketCard({ ticket, lane, branchId }: { ticket: KdsTicket; lane: Lane;
   const served = useAction(ordersApi.served, [keys.kds(branchId), keys.floor(branchId)]);
 
   return (
-    <Card className={cn(ticket.allergyAlert && 'border-destructive/50', ticket.overdue && 'border-amber-500/60')}>
+    <Card className={cn(ticket.allergyAlert && 'border-destructive/50', ticket.overdue && 'border-warning')}>
       <CardContent className="space-y-3">
         <div className="flex items-start justify-between gap-2">
           <div>
@@ -80,7 +80,7 @@ function TicketCard({ ticket, lane, branchId }: { ticket: KdsTicket; lane: Lane;
             <AlertTriangle className="size-4 shrink-0" /> Allergy alert: {[...ticket.conflicts.allergens, ...ticket.conflicts.diets].join(', ') || 'check with the guest'}
           </div>
         )}
-        {ticket.omitted.length > 0 && <p className="text-sm font-medium text-primary">No {ticket.omitted.join(', ')}</p>}
+        {ticket.omitted.length > 0 && <p className="text-sm font-medium text-brand">No {ticket.omitted.join(', ')}</p>}
         {(ticket.note || ticket.orderNote) && <p className="text-sm text-muted-foreground">“{ticket.note ?? ticket.orderNote}”</p>}
         <CodeChips codes={ticket.guestAllergens} danger={ticket.guestAllergens} />
         <div className="flex items-center justify-between gap-2">

@@ -103,7 +103,7 @@ function Manager({ branchId, restaurantName, areas }: { branchId: string; restau
                   type="button"
                   onClick={() => setEditor({ kind: 'new-table', areaId: area.id })}
                   aria-label={`Add a table to ${area.name}`}
-                  className="flex min-h-44 flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed text-sm text-muted-foreground transition-colors hover:border-primary hover:bg-primary/5 hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  className="flex min-h-44 flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed text-sm text-muted-foreground transition-colors hover:border-brand hover:bg-brand/5 hover:text-brand focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                 >
                   <Plus className="size-7" /> Add table
                 </button>

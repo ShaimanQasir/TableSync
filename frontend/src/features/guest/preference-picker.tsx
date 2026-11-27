@@ -14,8 +14,8 @@ export function PreferencePicker({ title, options, selected, onChange, tone = 'n
         {options.map((code) => {
           const on = selected.includes(code);
           return (
-            <button key={code} type="button" role="checkbox" aria-checked={on} onClick={() => toggle(code)} className="rounded-full focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
-              <Badge variant={on ? 'default' : 'outline'} className={cn('h-7 cursor-pointer px-3 text-sm font-normal', on && tone === 'danger' && 'bg-destructive text-white')}>
+            <button key={code} type="button" role="checkbox" aria-checked={on} onClick={() => toggle(code)} className="focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+              <Badge variant={on ? 'default' : 'outline'} className={cn('h-7 cursor-pointer px-3 text-sm font-normal', on && tone === 'danger' && 'bg-destructive text-background')}>
                 {humanize(code)}
               </Badge>
             </button>

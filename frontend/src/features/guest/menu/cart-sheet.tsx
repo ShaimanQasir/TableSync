@@ -24,7 +24,7 @@ export function CartBar() {
   return (
     <>
       <div className="fixed inset-x-0 bottom-16 z-20 mx-auto max-w-2xl px-4">
-        <Button size="lg" className="h-12 w-full justify-between text-base shadow-lg shadow-primary/30" onClick={() => setOpen(true)}>
+        <Button size="lg" className="h-12 w-full justify-between text-base" onClick={() => setOpen(true)}>
           <span className="flex items-center gap-2"><ShoppingBasket /> View order ({count})</span>
           <Money minor={total} />
         </Button>
@@ -79,7 +79,7 @@ function CartSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (open:
             ))}
           </ul>
           <Input placeholder="Anything for the whole order? (optional)" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
-          {failed && <p className="rounded-xl bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300" role="status">We could not confirm that your order arrived. Tap send again: it will not be ordered twice.</p>}
+          {failed && <p className="rounded-xl bg-warning/15 p-3 text-sm text-warning" role="status">We could not confirm that your order arrived. Tap send again: it will not be ordered twice.</p>}
           <div className="flex items-center justify-between text-base font-semibold">
             <span>Subtotal</span>
             <Money minor={total} />

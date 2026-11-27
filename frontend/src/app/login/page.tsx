@@ -17,7 +17,7 @@ export default function LoginPage() {
         <div className="flex justify-center">
           <Logo />
         </div>
-        <Card className="shadow-xl shadow-primary/5">
+        <Card>
           <CardHeader>
             <CardTitle className="text-xl">Welcome back</CardTitle>
             <CardDescription>Sign in to run the floor, the kitchen and the bills.</CardDescription>
@@ -29,7 +29,7 @@ export default function LoginPage() {
           </CardContent>
         </Card>
         <p className="text-center text-sm text-muted-foreground">
-          Eating here? Scan the QR code on your table, or <Link href="/" className="text-primary underline-offset-4 hover:underline">go home</Link>.
+          Eating here? Scan the QR code on your table, or <Link href="/" className="text-brand underline-offset-4 hover:underline">go home</Link>.
         </p>
       </FadeIn>
     </main>

@@ -56,7 +56,7 @@ function OpenTable({ table, sessionId, branchId }: { table: FloorTable; sessionI
       {(data) => (
         <>
           <section className="space-y-2 rounded-2xl border bg-accent/40 p-4">
-            <p className="flex items-center gap-1.5 text-sm font-medium"><KeyRound className="size-4 text-primary" /> Join code</p>
+            <p className="flex items-center gap-1.5 text-sm font-medium"><KeyRound className="size-4 text-brand" /> Join code</p>
             <div className="flex items-center justify-between gap-3">
               <span className="font-mono text-3xl font-semibold tracking-[0.3em]">{data.joinCode}</span>
               <CopyButton value={data.joinCode} />

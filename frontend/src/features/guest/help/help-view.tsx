@@ -40,7 +40,7 @@ export function HelpView() {
       <div className="grid grid-cols-2 gap-3">
         {CALLS.map(({ kind, label, icon: Icon }) => (
           <LoadingButton key={kind} variant="outline" className="h-20 flex-col gap-2 rounded-2xl text-sm" loading={call.isPending && call.variables?.kind === kind} disabled={call.isPending} onClick={() => call.mutate({ kind })}>
-            <Icon className="size-6 text-primary" /> {label}
+            <Icon className="size-6 text-brand" /> {label}
           </LoadingButton>
         ))}
       </div>
@@ -63,7 +63,7 @@ export function HelpView() {
 
       {wifi?.ssid && (
         <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Wifi className="size-4 text-primary" /> Guest Wi-Fi</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Wifi className="size-4 text-brand" /> Guest Wi-Fi</CardTitle></CardHeader>
           <CardContent className="flex items-center justify-between gap-3 text-sm">
             <div>
               <p className="font-medium">{wifi.ssid}</p>

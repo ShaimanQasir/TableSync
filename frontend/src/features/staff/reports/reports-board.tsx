@@ -56,7 +56,7 @@ export function ReportsBoard() {
                     {perDay.map(([day, minor]) => (
                       <div key={day} className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-3 text-sm">
                         <span className="text-muted-foreground">{day}</span>
-                        <div className="h-2.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${(minor / peak) * 100}%` }} /></div>
+                        <div className="h-2.5 overflow-hidden bg-muted"><div className="h-full bg-primary" style={{ width: `${(minor / peak) * 100}%` }} /></div>
                         <Money minor={minor} currency={currency} className="tabular-nums" />
                       </div>
                     ))}
@@ -68,7 +68,7 @@ export function ReportsBoard() {
                     {best.map((dish) => (
                       <div key={dish.dishId} className="space-y-1">
                         <div className="flex justify-between text-sm"><span className="font-medium">{dish.dishName}</span><span className="text-muted-foreground">{dish.quantity} sold · <Money minor={dish.revenueMinor} currency={currency} /></span></div>
-                        <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-chart-2" style={{ width: `${(dish.quantity / topSeller) * 100}%` }} /></div>
+                        <div className="h-2 overflow-hidden bg-muted"><div className="h-full bg-info" style={{ width: `${(dish.quantity / topSeller) * 100}%` }} /></div>
                       </div>
                     ))}
                   </CardContent>

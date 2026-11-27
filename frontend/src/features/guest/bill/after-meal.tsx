@@ -21,7 +21,7 @@ export function AfterMeal({ billId }: { billId: string }) {
     <div className="space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base"><Mail className="size-4 text-primary" /> Get your receipt</CardTitle>
+          <CardTitle className="flex items-center gap-2 text-base"><Mail className="size-4 text-brand" /> Get your receipt</CardTitle>
           <CardDescription>We will email it to you. The address is not stored.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -39,7 +39,7 @@ export function AfterMeal({ billId }: { billId: string }) {
           <div className="flex gap-1" role="radiogroup" aria-label="Rating">
             {[1, 2, 3, 4, 5].map((value) => (
               <button key={value} type="button" role="radio" aria-checked={rating === value} aria-label={`${value} star${value > 1 ? 's' : ''}`} onClick={() => setRating(value)} className="rounded p-1 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
-                <Star className={cn('size-7', value <= rating ? 'fill-primary text-primary' : 'text-muted-foreground')} />
+                <Star className={cn('size-7', value <= rating ? 'fill-brand text-brand' : 'text-muted-foreground')} />
               </button>
             ))}
           </div>

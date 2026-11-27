@@ -5,7 +5,7 @@ export function StatCard({ icon: Icon, label, value, hint }: { icon: LucideIcon;
   return (
     <Card className="overflow-hidden">
       <CardContent className="flex items-center gap-4">
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
           <Icon className="size-5" />
         </span>
         <div className="min-w-0">

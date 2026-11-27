@@ -16,7 +16,7 @@ export function BranchSwitcher() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="outline" className="h-10 max-w-60 gap-2" />}>
-        <Store className="text-primary" />
+        <Store className="text-brand" />
         <span className="truncate">{restaurant?.name ?? 'Restaurant'}{current ? ` · ${current.name}` : ''}</span>
         <ChevronsUpDown className="ml-auto size-3.5 text-muted-foreground" />
       </DropdownMenuTrigger>

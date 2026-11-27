@@ -66,7 +66,7 @@ export function ScannerView() {
 
   return (
     <div className="space-y-5">
-      <div className="relative mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-[2rem] bg-neutral-950 shadow-2xl shadow-primary/20">
+      <div className="relative mx-auto aspect-square w-full max-w-sm overflow-hidden border border-[#5d574e] bg-[#0c0b08]">
         <video ref={video} muted playsInline aria-label="Camera preview" className={cn('size-full object-cover', camera.state !== 'scanning' && 'opacity-0')} />
 
         {camera.state === 'starting' && (
@@ -78,7 +78,7 @@ export function ScannerView() {
         {blocked && (
           <div className="absolute inset-0 grid place-items-center p-8 text-center text-white" role="alert">
             <div className="flex flex-col items-center gap-3">
-              <span className="grid size-14 place-items-center rounded-full bg-white/10"><blocked.icon className="size-7" /></span>
+              <span className="grid size-14 place-items-center bg-white/10"><blocked.icon className="size-7" /></span>
               <p className="font-semibold">{blocked.title}</p>
               <p className="text-sm text-white/70">{blocked.text}</p>
               {camera.state !== 'insecure' && <Button variant="secondary" onClick={camera.retry}><RefreshCw /> Try again</Button>}
@@ -89,13 +89,13 @@ export function ScannerView() {
         {camera.state === 'scanning' && !found && (
           <div aria-hidden className="pointer-events-none absolute inset-0">
             {/* The window to aim through: everything outside it is dimmed. */}
-            <div className="absolute inset-[14%] rounded-3xl shadow-[0_0_0_999px_rgba(0,0,0,0.45)]">
-              {['top-0 left-0 border-t-4 border-l-4 rounded-tl-3xl', 'top-0 right-0 border-t-4 border-r-4 rounded-tr-3xl', 'bottom-0 left-0 border-b-4 border-l-4 rounded-bl-3xl', 'bottom-0 right-0 border-b-4 border-r-4 rounded-br-3xl'].map((corner) => (
-                <motion.span key={corner} className={cn('absolute size-10 border-primary', corner)} animate={reduced ? undefined : { opacity: [1, 0.45, 1] }} transition={{ duration: 1.8, repeat: Infinity }} />
+            <div className="absolute inset-[14%] shadow-[0_0_0_999px_rgba(0,0,0,0.45)]">
+              {['top-0 left-0 border-t-4 border-l-4', 'top-0 right-0 border-t-4 border-r-4', 'bottom-0 left-0 border-b-4 border-l-4', 'bottom-0 right-0 border-b-4 border-r-4'].map((corner) => (
+                <motion.span key={corner} className={cn('absolute size-10 border-[#d9bc84]', corner)} animate={reduced ? undefined : { opacity: [1, 0.45, 1] }} transition={{ duration: 1.8, repeat: Infinity }} />
               ))}
               {!reduced && (
                 <motion.span
-                  className="absolute inset-x-3 h-0.5 rounded-full bg-primary shadow-[0_0_18px_4px] shadow-primary/70"
+                  className="absolute inset-x-3 h-0.5 bg-[#d9bc84]"
                   initial={{ top: '6%' }}
                   animate={{ top: ['6%', '94%', '6%'] }}
                   transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
@@ -107,9 +107,9 @@ export function ScannerView() {
 
         <AnimatePresence>
           {found && (
-            <motion.div key="found" className="absolute inset-0 grid place-items-center bg-emerald-600/90 text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} role="status">
+            <motion.div key="found" className="absolute inset-0 grid place-items-center bg-[#0c0b08]/90 text-[#f2ecdf]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} role="status">
               <div className="flex flex-col items-center gap-3">
-                <motion.span className="grid size-24 place-items-center rounded-full bg-white text-emerald-600" initial={reduced ? false : { scale: 0, rotate: -45 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 18 }}>
+                <motion.span className="grid size-24 place-items-center bg-[#d9bc84] text-[#0c0b08]" initial={reduced ? false : { scale: 0, rotate: -45 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 18 }}>
                   <Check className="size-12" strokeWidth={3} />
                 </motion.span>
                 <p className="text-lg font-semibold">Table found</p>
@@ -118,7 +118,7 @@ export function ScannerView() {
           )}
         </AnimatePresence>
 
-        {problem && <p className="absolute inset-x-4 bottom-4 rounded-2xl bg-white px-4 py-3 text-center text-sm font-medium text-neutral-900 shadow-lg" role="alert">{problem}</p>}
+        {problem && <p className="absolute inset-x-4 bottom-4 bg-[#f2ecdf] px-4 py-3 text-center text-sm font-medium text-[#0c0b08]" role="alert">{problem}</p>}
       </div>
 
       <div className="flex flex-wrap justify-center gap-2">

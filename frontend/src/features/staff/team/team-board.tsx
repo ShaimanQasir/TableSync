@@ -46,7 +46,7 @@ export function TeamBoard() {
                 <Card>
                   <CardContent className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate font-medium">{member.fullName}{member.userId === user?.id && <span className="ml-1.5 text-xs font-normal text-primary">you</span>}</p>
+                      <p className="truncate font-medium">{member.fullName}{member.userId === user?.id && <span className="ml-1.5 text-xs font-normal text-brand">you</span>}</p>
                       <p className="truncate text-sm text-muted-foreground">{member.email}</p>
                       {!member.active && <ToneBadge tone="danger">Deactivated</ToneBadge>}
                     </div>

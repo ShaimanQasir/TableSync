@@ -22,7 +22,7 @@ export default function ScanPage() {
       </header>
       <FadeIn className="space-y-6">
         <div className="space-y-1 text-center">
-          <h1 className="text-2xl font-semibold tracking-tight">Scan your table code</h1>
+          <h1 className="text-xl uppercase tracking-[0.12em] sm:text-2xl">Scan your table code</h1>
           <p className="text-sm text-muted-foreground">Hold the QR code on your table inside the frame.</p>
         </div>
         <ScannerView />

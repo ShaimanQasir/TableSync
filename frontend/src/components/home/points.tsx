@@ -13,7 +13,7 @@ export function HomePoints({ className }: { className?: string }) {
     <ul className={cn('grid text-left lg:grid-cols-2 lg:gap-x-8 lg:gap-y-5', className)}>
       {POINTS.map(({ title, text }) => (
         <li key={title} className="border-t border-[#f2ecdf]/25 py-5 last:border-b lg:pb-0 lg:pt-4 lg:last:border-b-0">
-          <h2 className="font-(family-name:--font-home-display) text-xl lg:text-[17px]">{title}</h2>
+          <h2 className="font-heading text-xl lg:text-[17px]">{title}</h2>
           <p className="mt-2 text-sm leading-[1.7] text-[#c2baa9] lg:mt-1.5 lg:text-[13px]">{text}</p>
         </li>
       ))}

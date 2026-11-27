@@ -61,14 +61,14 @@ export function JoinForm({ landing, qrToken, entryPath }: { landing: TableLandin
           placeholder="6 characters from your waiter"
           autoCapitalize="characters"
           maxLength={6}
-          className="font-mono uppercase tracking-[0.3em]"
+          className="font-mono uppercase tracking-[0.3em] placeholder:font-sans placeholder:normal-case placeholder:tracking-normal"
           hint="Ask your waiter to open the table and read you the code."
           error={errors.joinCode}
           {...register('joinCode', { setValueAs: (value: string) => (value ? value.toUpperCase() : undefined) })}
         />
       )}
       <div className="space-y-4 rounded-2xl border bg-accent/30 p-4">
-        <p className="flex items-center gap-2 text-sm font-medium"><ShieldAlert className="size-4 text-primary" /> Allergies and diets (optional)</p>
+        <p className="flex items-center gap-2 text-sm font-medium"><ShieldAlert className="size-4 text-brand" /> Allergies and diets (optional)</p>
         <PreferencePicker title="I am allergic to" tone="danger" options={(reference.data?.allergens ?? []).map((a) => a.code)} selected={allergens} onChange={setAllergens} />
         <PreferencePicker title="I follow" options={(reference.data?.diets ?? []).map((d) => d.code)} selected={diets} onChange={setDiets} />
         <p className="text-xs text-muted-foreground">We hide dishes you cannot eat and warn the kitchen.</p>

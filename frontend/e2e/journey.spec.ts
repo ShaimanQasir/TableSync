@@ -95,7 +95,8 @@ test('guest orders, waiter approves, kitchen cooks, the guest splits and pays, t
 
     await test.step('waiter locks the bill, and the guest pays by card', async () => {
       await waiter.getByRole('button', { name: 'Lock bill' }).click();
-      await expect(waiter.getByText('Locked')).toBeVisible();
+      // Exact: the "Bill locked" notice may still be on screen beside the bill's own "Locked" label.
+      await expect(waiter.getByText('Locked', { exact: true })).toBeVisible();
       await guest.reload();
       await guest.getByRole('button', { name: 'Pay my share' }).click();
       await guest.getByRole('button', { name: 'Card', exact: true }).click();

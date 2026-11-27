@@ -16,7 +16,7 @@ interface TableTileProps {
 /** One table on a floor plan: the drawing is the button, with its live status and optional actions underneath. */
 export function TableTile({ table, actionLabel, onPress, footer }: TableTileProps) {
   return (
-    <div data-table-tile className="flex flex-col items-center gap-2 rounded-3xl border bg-card/60 p-3 transition-shadow hover:shadow-lg hover:shadow-primary/10">
+    <div data-table-tile className="flex flex-col items-center gap-2 border bg-card p-3 transition-colors hover:border-brand">
       <button
         type="button"
         onClick={(event) => onPress(event.currentTarget)}

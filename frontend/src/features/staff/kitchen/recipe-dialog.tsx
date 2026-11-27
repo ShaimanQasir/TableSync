@@ -41,7 +41,7 @@ export function RecipeDialog({ dishId, quantity, name }: { dishId: string; quant
                 <ol className="space-y-2">
                   {data.steps.map((step) => (
                     <li key={step.stepNo} className="flex gap-3">
-                      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{step.stepNo}</span>
+                      <span className="grid size-6 shrink-0 place-items-center bg-brand/10 text-xs font-semibold text-brand">{step.stepNo}</span>
                       <span>{step.instruction}{step.durationSeconds ? <span className="text-muted-foreground"> ({formatDuration(step.durationSeconds)})</span> : null}</span>
                     </li>
                   ))}

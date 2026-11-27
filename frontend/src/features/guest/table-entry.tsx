@@ -36,7 +36,7 @@ export function TableEntry({ slug, qrToken }: { slug: string; qrToken: string })
               const alreadyHere = joinedTableId === data.table.id;
               const waitingForStaff = !data.sessionOpen && !data.branch.selfOpenSessions;
               return (
-                <Card className="shadow-xl shadow-primary/5">
+                <Card>
                   <CardHeader>
                     <CardDescription>{data.restaurant.name} · {data.branch.name}</CardDescription>
                     <CardTitle className="text-2xl">Table {data.table.label}</CardTitle>

@@ -45,7 +45,7 @@ function CurrentBill({ bill, guestId }: { bill: GuestBill; guestId: string }) {
       <BillSummary bill={bill} highlightGuestId={guestId} />
       {iOwe && bill.status === 'LOCKED' && !waitingOnStaff && <PayDialog billId={bill.id} dueMinor={mine.outstandingMinor} />}
       {iOwe && bill.status === 'OPEN' && <p className="text-center text-sm text-muted-foreground">Your waiter will lock the bill when everyone has chosen their dishes. Then you can pay.</p>}
-      {waitingOnStaff && <p className="rounded-xl bg-amber-500/10 p-3 text-center text-sm text-amber-700 dark:text-amber-300" role="status">Waiting for a waiter to confirm your payment.</p>}
+      {waitingOnStaff && <p className="rounded-xl bg-warning/15 p-3 text-center text-sm text-warning" role="status">Waiting for a waiter to confirm your payment.</p>}
       {(iPaid || bill.status === 'PAID') && <AfterMeal billId={bill.id} />}
     </div>
   );

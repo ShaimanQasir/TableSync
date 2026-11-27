@@ -97,7 +97,7 @@ function Overlay({ target, onClose, canReplace = false, actions }: QrRevealProps
         role="dialog"
         aria-modal="true"
         aria-label={`QR code for table ${target.label}`}
-        className="relative w-full max-w-sm rounded-3xl border bg-card p-6 text-center shadow-2xl shadow-primary/20"
+        className="relative w-full max-w-sm rounded-3xl border bg-card p-6 text-center"
         initial={hidden}
         animate={{ opacity: 1, scale: 1, rotate: 0, x: 0, y: 0 }}
         exit={hidden}
@@ -133,7 +133,7 @@ function Card({ qr, canReplace, reduced }: { qr: TableQr; canReplace: boolean; r
           <motion.span
             key={ring}
             aria-hidden
-            className="absolute inset-0 rounded-full border-2 border-primary"
+            className="pointer-events-none absolute inset-0 border-2 border-brand"
             initial={{ scale: 0, opacity: 0.8 }}
             animate={{ scale: 1.5, opacity: 0 }}
             transition={{ duration: 0.9, delay: 0.15 + ring * 0.18, ease: 'easeOut' }}

@@ -1,10 +1,14 @@
-/** Soft saffron glow and a faint grid behind hero sections and auth screens. Purely decorative. */
+import Image from 'next/image';
+
+/**
+ * The evening room behind the sign-in, scan and table screens. Purely decorative.
+ * The light theme veils it much more heavily, so that dark text stays readable over the dark photograph.
+ */
 export function Backdrop() {
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-      <div className="absolute -top-40 left-1/2 size-[42rem] -translate-x-1/2 rounded-full bg-primary/20 blur-3xl" />
-      <div className="absolute -right-24 top-1/3 size-[26rem] rounded-full bg-chart-2/15 blur-3xl" />
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] bg-[size:3.5rem_3.5rem] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)] opacity-40" />
+    <div aria-hidden data-testid="photo-backdrop" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+      <Image src="/home/interior.jpg" alt="" fill sizes="(max-width: 1023px) 1600px, 100vw" className="object-cover" />
+      <div className="absolute inset-0 bg-background/95 dark:bg-background/80" />
     </div>
   );
 }

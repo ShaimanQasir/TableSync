@@ -51,7 +51,7 @@ function DishForm({ dish, safety, guestAllergens, onDone }: { dish: MenuDish; sa
           {dish.serves > 1 && <span>Serves {dish.serves}</span>}
         </div>
         <SafetyBadge safety={safety} />
-        {safety.dietWarnings.length > 0 && <p className="text-sm text-amber-700 dark:text-amber-300">Not suitable for: {safety.dietWarnings.join(', ').toLowerCase().replaceAll('_', ' ')}</p>}
+        {safety.dietWarnings.length > 0 && <p className="text-sm text-warning">Not suitable for: {safety.dietWarnings.join(', ').toLowerCase().replaceAll('_', ' ')}</p>}
         <CodeChips codes={dish.allergens.map((a) => a.code)} danger={guestAllergens} emptyLabel="No common allergens" />
 
         <section className="space-y-2">

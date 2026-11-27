@@ -23,11 +23,11 @@ export function MoodPicks({ onPick }: { onPick: (dishId: string) => void }) {
   };
 
   return (
-    <section className="space-y-3 rounded-2xl border bg-gradient-to-br from-primary/10 via-card to-card p-4">
-      <h2 className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-4 text-primary" /> What are you in the mood for?</h2>
+    <section className="space-y-3 rounded-2xl border bg-card p-4">
+      <h2 className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-4 text-brand" /> What are you in the mood for?</h2>
       <div className="flex flex-wrap gap-2">
         {MOODS.map((m) => (
-          <button key={m} type="button" aria-pressed={mood === m} onClick={() => choose(m)} className="rounded-full focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+          <button key={m} type="button" aria-pressed={mood === m} onClick={() => choose(m)} className="focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
             <Badge variant={mood === m ? 'default' : 'outline'} className="h-7 cursor-pointer px-3 text-sm font-normal">{MOOD_LABEL[m]}</Badge>
           </button>
         ))}

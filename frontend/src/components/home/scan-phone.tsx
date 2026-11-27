@@ -18,7 +18,7 @@ export function ScanPhone({ className }: { className?: string }) {
       ))}
       <div className="absolute inset-x-0 bottom-0 bg-[#0f0d0b] px-[22px] pb-7 pt-6">
         <p className="text-xs text-[#d9bc84]">Code found</p>
-        <p className="mt-1.5 font-(family-name:--font-home-display) text-2xl">Table T1</p>
+        <p className="mt-1.5 font-heading text-2xl">Table T1</p>
         <p className="mt-1 text-xs text-[#b9b0a2]">Demo Cafe, Clifton</p>
         <p className="mt-[18px] flex h-12 items-center justify-center bg-[#f2ecdf] text-[13px] font-semibold text-[#0f0d0b]">Open the menu</p>
       </div>

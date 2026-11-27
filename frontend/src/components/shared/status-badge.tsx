@@ -7,11 +7,11 @@ type Tone = 'neutral' | 'info' | 'warning' | 'success' | 'danger' | 'brand';
 
 const TONE_CLASS: Record<Tone, string> = {
   neutral: 'bg-muted text-muted-foreground',
-  info: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
-  warning: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
-  success: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-  danger: 'bg-red-500/15 text-red-700 dark:text-red-300',
-  brand: 'bg-primary/15 text-primary',
+  info: 'bg-info/15 text-info',
+  warning: 'bg-warning/15 text-warning',
+  success: 'bg-success/15 text-success',
+  danger: 'bg-destructive/15 text-destructive',
+  brand: 'bg-brand/15 text-brand',
 };
 
 const TABLE_TONE: Record<TableStatus, Tone> = {

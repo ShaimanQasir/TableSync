@@ -44,14 +44,14 @@ function Row({ label, minor }: { label: string; minor: number }) {
 
 function GuestRow({ guest, highlighted }: { guest: BillGuestShare; highlighted: boolean }) {
   return (
-    <li className={`flex items-center justify-between gap-3 px-3 py-2.5 text-sm ${highlighted ? 'bg-primary/5' : ''}`}>
-      <span className="font-medium">{guest.displayName || `Seat ${guest.seatNo}`}{highlighted && <span className="ml-1.5 text-xs font-normal text-primary">you</span>}</span>
+    <li className={`flex items-center justify-between gap-3 px-3 py-2.5 text-sm ${highlighted ? 'bg-brand/5' : ''}`}>
+      <span className="font-medium">{guest.displayName || `Seat ${guest.seatNo}`}{highlighted && <span className="ml-1.5 text-xs font-normal text-brand">you</span>}</span>
       <span className="text-right">
         <Money minor={guest.dueMinor} className="font-medium tabular-nums" />
         {guest.outstandingMinor === 0 && guest.dueMinor > 0 ? (
-          <span className="block text-xs text-emerald-600">Paid</span>
+          <span className="block text-xs text-success">Paid</span>
         ) : (
-          guest.pendingMinor > 0 && <span className="block text-xs text-amber-600">Waiting for staff: <Money minor={guest.pendingMinor} /></span>
+          guest.pendingMinor > 0 && <span className="block text-xs text-warning">Waiting for staff: <Money minor={guest.pendingMinor} /></span>
         )}
       </span>
     </li>

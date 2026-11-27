@@ -31,7 +31,7 @@ export function UserMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="ghost" className="h-10 gap-2 px-2" />}>
         <Avatar className="size-7">
-          <AvatarFallback className="bg-primary/15 text-xs font-semibold text-primary">{initials(user.fullName)}</AvatarFallback>
+          <AvatarFallback className="bg-brand/15 text-xs font-semibold text-brand">{initials(user.fullName)}</AvatarFallback>
         </Avatar>
         <span className="hidden text-sm font-medium sm:inline">{user.fullName}</span>
       </DropdownMenuTrigger>
@@ -40,7 +40,7 @@ export function UserMenu() {
           <DropdownMenuLabel className="space-y-0.5">
             <p className="text-sm font-medium text-foreground">{user.fullName}</p>
             <p className="text-xs font-normal text-muted-foreground">{user.email}</p>
-            {role && <p className="text-xs font-normal text-primary">{humanize(role)}</p>}
+            {role && <p className="text-xs font-normal text-brand">{humanize(role)}</p>}
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />

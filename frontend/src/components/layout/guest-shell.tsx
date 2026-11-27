@@ -46,7 +46,7 @@ export function GuestShell({ children }: { children: ReactNode }) {
             const active = pathname === href;
             return (
               <li key={href}>
-                <Link href={href} aria-current={active ? 'page' : undefined} className={cn('flex flex-col items-center gap-1 py-2.5 text-xs font-medium text-muted-foreground', active && 'text-primary')}>
+                <Link href={href} aria-current={active ? 'page' : undefined} className={cn('flex flex-col items-center gap-1 py-2.5 text-xs font-medium text-muted-foreground', active && 'text-brand')}>
                   <Icon className="size-5" /> {label}
                 </Link>
               </li>
