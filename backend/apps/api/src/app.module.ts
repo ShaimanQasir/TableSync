@@ -22,6 +22,7 @@ import { BillingModule } from './modules/billing/billing.module';
 import { CallsModule } from './modules/calls/calls.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { FloorModule } from './modules/floor/floor.module';
+import { GamesModule } from './modules/games/games.module';
 import { HealthModule } from './modules/health/health.module';
 import { IdentityModule } from './modules/identity/identity.module';
 import { KitchenModule } from './modules/kitchen/kitchen.module';
@@ -38,7 +39,7 @@ import { TenancyModule } from './modules/tenancy/tenancy.module';
   imports: [
     ConfigModule, PrismaModule, RedisModule, EventsModule, AuthCoreModule, SecurityModule, MailModule, MediaModule,
     ReferenceModule, AuditModule, HealthModule, IdentityModule, TenancyModule, FloorModule, SessionsModule, CatalogModule, OrderingModule, KitchenModule, CallsModule, BillingModule,
-    RecommendationsModule, FeedbackModule, ReportingModule, RealtimeModule,
+    RecommendationsModule, FeedbackModule, ReportingModule, RealtimeModule, GamesModule,
   ],
   providers: [
     // Guards run in this order: authenticate, rate-limit, then enforce tenant scope and role.

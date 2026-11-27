@@ -12,3 +12,4 @@ export * from './ordering';
 export * from './calls';
 export * from './billing';
 export * from './extras';
+export * from './games';

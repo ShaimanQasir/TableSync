@@ -16,6 +16,7 @@ COPY backend/package.json backend/package-lock.json ./
 COPY backend/apps/api/package.json apps/api/
 COPY backend/packages/contracts/package.json packages/contracts/
 COPY backend/packages/domain/package.json packages/domain/
+COPY backend/packages/games/package.json packages/games/
 
 FROM manifests AS deps
 RUN --mount=type=cache,target=/root/.npm,sharing=locked npm ci
@@ -45,6 +46,8 @@ COPY --from=build /app/packages/contracts/package.json packages/contracts/packag
 COPY --from=build /app/packages/contracts/dist packages/contracts/dist
 COPY --from=build /app/packages/domain/package.json packages/domain/package.json
 COPY --from=build /app/packages/domain/dist packages/domain/dist
+COPY --from=build /app/packages/games/package.json packages/games/package.json
+COPY --from=build /app/packages/games/dist packages/games/dist
 COPY --from=build /app/apps/api/package.json apps/api/package.json
 COPY --from=build /app/apps/api/dist apps/api/dist
 WORKDIR /app/apps/api

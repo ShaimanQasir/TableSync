@@ -15,10 +15,12 @@ COPY backend/package.json backend/package-lock.json ./
 COPY backend/apps/api/package.json apps/api/
 COPY backend/packages/contracts/package.json packages/contracts/
 COPY backend/packages/domain/package.json packages/domain/
-RUN npm ci --workspace=@tablesync/contracts
+COPY backend/packages/games/package.json packages/games/
+RUN npm ci --workspace=@tablesync/contracts --workspace=@tablesync/games
 COPY backend/tsconfig.base.json ./
 COPY backend/packages/contracts packages/contracts
-RUN npm run build --workspace=@tablesync/contracts
+COPY backend/packages/games packages/games
+RUN npm run build --workspace=@tablesync/contracts && npm run build --workspace=@tablesync/games
 
 # 2. Install and build the web app.
 FROM base AS build

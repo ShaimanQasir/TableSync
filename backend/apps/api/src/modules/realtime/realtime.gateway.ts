@@ -6,9 +6,12 @@ import type { Server, Socket } from 'socket.io';
 import { PrincipalLoader } from '../../common/auth/principal-loader.service';
 import type { Principal } from '../../common/auth/principal';
 import { TokenService } from '../../common/auth/token.service';
-import { REALTIME_TOPIC, STAFF_ACCESS_CHANGED_TOPIC, type RealtimeMessage } from '../../common/events/domain-events.service';
+import { REALTIME_TOPIC, SESSION_CLOSED_TOPIC, STAFF_ACCESS_CHANGED_TOPIC, type RealtimeMessage } from '../../common/events/domain-events.service';
 import { FloorService } from '../floor/floor.service';
 import { RealtimeRepository } from './realtime.repository';
+
+/** Long enough for the last events about a closed table to reach its guests' screens. */
+const CLOSED_SESSION_GRACE_MS = 5000;
 
 /**
  * Pushes domain events to the screens that need them. The handshake carries a staff or guest access token, and the
@@ -54,6 +57,12 @@ export class RealtimeGateway implements OnGatewayConnection {
     for (const socket of await this.server.fetchSockets()) {
       if ((socket.data as { userId?: string }).userId === event.userId) socket.disconnect(true);
     }
+  }
+
+  /** A closed table's guests stop hearing about it, shortly after being told. */
+  @OnEvent(SESSION_CLOSED_TOPIC)
+  dropSession({ sessionId }: { sessionId: string }): void {
+    setTimeout(() => this.server.in(rooms.session(sessionId)).disconnectSockets(true), CLOSED_SESSION_GRACE_MS).unref();
   }
 
   private async authenticate(token: string): Promise<Principal | null> {

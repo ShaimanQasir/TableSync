@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { ERROR_CODES, rooms, SOCKET_EVENTS } from '@tablesync/contracts';
 import { TokenService } from '../../common/auth/token.service';
 import { AppError, conflict, notFound, unprocessable } from '../../common/errors/app-error';
-import { DomainEvents } from '../../common/events/domain-events.service';
+import { DomainEvents, SESSION_CLOSED_TOPIC } from '../../common/events/domain-events.service';
 import { isUniqueViolation } from '../../database/db-errors';
 import { PrismaService } from '../../database/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -72,7 +72,7 @@ export class SessionsService {
       guest,
       session: { id: session.id },
       table: { id: table.id, label: table.label },
-      branch: { id: branch.id, name: branch.name, wifi: wifiOf(branch) },
+      branch: { id: branch.id, name: branch.name, wifi: wifiOf(branch), gamesEnabled: branch.gamesEnabled },
       restaurant: branch.restaurant,
     };
   }
@@ -120,6 +120,7 @@ export class SessionsService {
       await this.repo.resolveOpenCalls(sessionId);
       await this.repo.closeSession(sessionId);
       await this.audit.record({ restaurantId, actorUserId: userId, action: 'session.close', entityType: 'session', entityId: sessionId });
+      this.events.emit(SESSION_CLOSED_TOPIC, { sessionId });
       this.floor.publishTableStatus(session.dining_table_id);
     });
   }
@@ -168,7 +169,7 @@ export class SessionsService {
       guest: { id: guest.id, displayName: guest.displayName, seatNo: guest.seatNo, allergens: guest.allergens.map((a) => a.allergenCode).sort(), diets: guest.diets.map((d) => d.dietCode).sort() },
       session: { id: guest.session.id, open: guest.session.closedAt === null },
       table: { id: diningTable.id, label: diningTable.label },
-      branch: { id: branch.id, name: branch.name, wifi: wifiOf(branch) },
+      branch: { id: branch.id, name: branch.name, wifi: wifiOf(branch), gamesEnabled: branch.gamesEnabled },
       restaurant: branch.restaurant,
     };
   }
