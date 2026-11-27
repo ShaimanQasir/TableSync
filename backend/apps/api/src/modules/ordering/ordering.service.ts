@@ -151,6 +151,11 @@ export class OrderingService {
     if (unavailable.length > 0) throw unprocessable(ERROR_CODES.ITEM_UNAVAILABLE, 'Some dishes are not available', { dishIds: [...new Set(unavailable)] });
     const badOmissions = dto.items.filter((i) => i.omissions.some((o) => !dishes.get(i.dishId)?.facts.ingredients.some((x) => x.ingredientId === o && x.isRemovable)));
     if (badOmissions.length > 0) throw unprocessable(ERROR_CODES.OMISSION_NOT_ALLOWED, 'Only removable ingredients can be left out', { dishIds: badOmissions.map((i) => i.dishId) });
+    const repriced = dto.items.filter((i) => i.expectedUnitPriceMinor !== undefined && i.expectedUnitPriceMinor !== dishes.get(i.dishId)!.priceMinor);
+    if (repriced.length > 0) {
+      const prices = [...new Map(repriced.map((i) => [i.dishId, { dishId: i.dishId, unitPriceMinor: dishes.get(i.dishId)!.priceMinor }])).values()];
+      throw conflict(ERROR_CODES.PRICE_CHANGED, 'Some prices have changed; please check your order', { prices });
+    }
 
     const order = await this.repo.createOrder({
       guestId, clientUuid: dto.clientUuid, note: dto.note,

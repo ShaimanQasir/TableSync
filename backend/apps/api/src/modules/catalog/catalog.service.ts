@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ERROR_CODES, SOCKET_EVENTS } from '@tablesync/contracts';
 import { dishAllergens } from '@tablesync/domain';
 import { conflict, notFound, unprocessable } from '../../common/errors/app-error';
-import { isKnownError } from '../../database/db-errors';
+import { isKnownError, isUniqueViolation } from '../../database/db-errors';
 import { PrismaService } from '../../database/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { ReferenceService } from '../reference/reference.service';
@@ -16,7 +16,7 @@ import type { DishGraph } from './dish-graph';
 import { MenuChangePublisher } from './menu-change.publisher';
 import { MenuReader } from './menu.reader';
 
-type Ctx = { restaurantId: string; actorId: string };
+export type Ctx = { restaurantId: string; actorId: string };
 
 @Injectable()
 export class CatalogService {
@@ -34,10 +34,10 @@ export class CatalogService {
     return this.repo.listStations(restaurantId);
   }
   createStation(ctx: Ctx, dto: CreateStationDto) {
-    return this.write(ctx, 'station.create', 'station', () => this.repo.createStation(ctx.restaurantId, dto));
+    return uniqueStation(this.write(ctx, 'station.create', 'station', () => this.repo.createStation(ctx.restaurantId, dto)));
   }
   updateStation(ctx: Ctx, id: string, dto: UpdateStationDto) {
-    return this.write(ctx, 'station.update', 'station', () => this.repo.updateStation(id, dto), id);
+    return uniqueStation(this.write(ctx, 'station.update', 'station', () => this.repo.updateStation(id, dto), id));
   }
   async archiveStation(ctx: Ctx, id: string): Promise<void> {
     await this.archive(ctx, 'station', id, () => this.repo.countDishesAtStation(id), () => this.repo.archiveStation(id));
@@ -145,6 +145,14 @@ export class CatalogService {
     return toCustomerDish(dish, ctx, true, (await this.reference.getAll()).diets.map((d) => d.code));
   }
 
+  // ───────── ordering ─────────
+  orderCategories(ctx: Ctx, ids: string[]): Promise<void> {
+    return this.reorder(ctx, 'category', ids, () => this.repo.categoryIds(ctx.restaurantId), () => this.repo.orderCategories(ids));
+  }
+  orderDishes(ctx: Ctx, categoryId: string, ids: string[]): Promise<void> {
+    return this.reorder(ctx, 'dish', ids, () => this.repo.dishIdsOfCategory(categoryId), () => this.repo.orderDishes(ids));
+  }
+
   // ───────── stockouts ─────────
   listStockouts(branchId: string) {
     return this.repo.listStockouts(branchId);
@@ -168,6 +176,19 @@ export class CatalogService {
       await this.audit.record({ restaurantId: ctx.restaurantId, actorUserId: ctx.actorId, action, entityType, entityId: entityId ?? result.id });
       this.publisher.publish(ctx.restaurantId);
       return result;
+    });
+  }
+
+  /** The new order must name exactly the items that exist now, so a stale screen cannot silently drop or duplicate one. */
+  private async reorder(ctx: Ctx, entityType: string, ids: string[], current: () => Promise<string[]>, apply: () => Promise<void>): Promise<void> {
+    await this.prisma.transaction(async () => {
+      const existing = new Set(await current());
+      if (existing.size !== ids.length || !ids.every((id) => existing.has(id))) {
+        throw unprocessable(ERROR_CODES.UNKNOWN_REFERENCE, 'The list has changed; reload and try again');
+      }
+      await apply();
+      await this.audit.record({ restaurantId: ctx.restaurantId, actorUserId: ctx.actorId, action: `${entityType}.reorder`, entityType, entityId: ids[0]! });
+      this.publisher.publish(ctx.restaurantId);
     });
   }
 
@@ -219,5 +240,15 @@ export class CatalogService {
       allergens: dishAllergens(toFacts(dish)),
       steps: dish.steps ?? [],
     };
+  }
+}
+
+/** Turns a duplicate station name into a message a manager understands. */
+async function uniqueStation<T>(write: Promise<T>): Promise<T> {
+  try {
+    return await write;
+  } catch (err) {
+    if (isUniqueViolation(err)) throw conflict(ERROR_CODES.CONFLICT, 'A station with this name already exists');
+    throw err;
   }
 }

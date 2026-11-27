@@ -150,6 +150,23 @@ describe('http client: staff token renewal', () => {
     expect(host.onError).not.toHaveBeenCalled();
   });
 
+  it('keeps the staff session when renewal cannot reach the server', async () => {
+    fetchMock
+      .mockResolvedValueOnce(reply(401, 'Sign in again', [], { 'X-Error-Code': 'UNAUTHENTICATED' }))
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await expect(http.get('/branches/b1/floor', { auth: 'staff' })).rejects.toMatchObject({ code: 'NETWORK', status: 0 });
+    expect(host.onStaffSessionEnded).not.toHaveBeenCalled();
+    expect(host.setStaffToken).not.toHaveBeenCalled();
+    expect(staffToken).toBe('old-token');
+  });
+
+  it('fails at once without sending anything while the device is offline', async () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    await expect(http.post('/guest/calls', { auth: 'guest', body: { kind: 'WATER' } })).rejects.toMatchObject({ code: 'NETWORK', retryable: true });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(host.onGuestSessionEnded).not.toHaveBeenCalled();
+  });
+
   it('does not try to renew a reused refresh token', async () => {
     fetchMock.mockResolvedValueOnce(reply(401, 'Session revoked', [], { 'X-Error-Code': 'TOKEN_REUSED' }));
     await expect(http.get('/x', { auth: 'staff' })).rejects.toMatchObject({ code: 'TOKEN_REUSED' });

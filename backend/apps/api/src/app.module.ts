@@ -4,6 +4,7 @@ import { AuthCoreModule } from './common/auth/auth-core.module';
 import { AuthGuard } from './common/auth/auth.guard';
 import { ScopeGuard } from './common/auth/scope.guard';
 import { MailModule } from './common/mail/mail.module';
+import { MediaModule } from './common/media/media.module';
 import { EventsModule } from './common/events/events.module';
 import { ProblemDetailsFilter } from './common/errors/problem-details.filter';
 import { HttpCacheInterceptor } from './common/http/http-cache';
@@ -35,7 +36,7 @@ import { TenancyModule } from './modules/tenancy/tenancy.module';
 
 @Module({
   imports: [
-    ConfigModule, PrismaModule, RedisModule, EventsModule, AuthCoreModule, SecurityModule, MailModule,
+    ConfigModule, PrismaModule, RedisModule, EventsModule, AuthCoreModule, SecurityModule, MailModule, MediaModule,
     ReferenceModule, AuditModule, HealthModule, IdentityModule, TenancyModule, FloorModule, SessionsModule, CatalogModule, OrderingModule, KitchenModule, CallsModule, BillingModule,
     RecommendationsModule, FeedbackModule, ReportingModule, RealtimeModule,
   ],

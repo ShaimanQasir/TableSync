@@ -81,7 +81,6 @@ test('guest orders, waiter approves, kitchen cooks, the guest splits and pays, t
     await test.step('waiter opens the bill from the floor', async () => {
       await waiter.goto('/staff');
       await waiter.getByRole('button', { name: new RegExp(`^Table ${table.label},`) }).click();
-      await expect(waiter.getByText(table.joinCode)).toBeVisible();
       await waiter.getByRole('button', { name: 'Open bill' }).click();
       await expect(waiter.getByRole('button', { name: 'Lock bill' })).toBeVisible();
     });
@@ -95,7 +94,7 @@ test('guest orders, waiter approves, kitchen cooks, the guest splits and pays, t
 
     await test.step('waiter locks the bill, and the guest pays by card', async () => {
       await waiter.getByRole('button', { name: 'Lock bill' }).click();
-      await expect(waiter.getByText('Locked')).toBeVisible();
+      await expect(waiter.getByText('Locked', { exact: true })).toBeVisible();
       await guest.reload();
       await guest.getByRole('button', { name: 'Pay my share' }).click();
       await guest.getByRole('button', { name: 'Card', exact: true }).click();

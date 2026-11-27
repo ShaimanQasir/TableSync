@@ -24,7 +24,7 @@ expect_eq "$peanut" '[{"code":"PEANUT","avoidable":false}]' "peanut chaat carrie
 kabab=$(printf '%s' "$BODY" | node -e "const m=JSON.parse(require('fs').readFileSync(0,'utf8')).data;const d=m.categories.flatMap(c=>c.dishes).find(x=>x.name==='Seekh Kabab');console.log(JSON.stringify(d.allergens))")
 expect_eq "$kabab" '[{"code":"SESAME","avoidable":true}]' "sesame on the kabab can be removed (avoidable)"
 req GET "$MENU"; expect_eq "$(header x-db-queries)" 0 "repeat request: slug and menu both served from Redis (0 queries)"
-expect_header cache-control "public, max-age=30" "browser cache headers"; ETAG=$(header etag)
+expect_header cache-control "public, max-age=0" "phones check for changes every time"; ETAG=$(header etag)
 req GET "$MENU" "" -H "If-None-Match: $ETAG"; expect_status 304 "phones revalidate with ETag"
 req GET "$MENU&locale=ur"; expect_status 200 "Urdu menu"; expect_json .locale ur "locale"; expect_body_has "چکن کڑاہی" "Urdu dish name"
 req GET "$MENU&locale=fr"; expect_json .locale en "unsupported language falls back to the default"
@@ -141,5 +141,54 @@ req POST "/v1/restaurants/$RESTAURANT/categories" "{\"translations\":[{\"locale\
 req PATCH "/v1/categories/$LCAT" '{"sortOrder":7}'; expect_status 200 "update category"
 req DELETE "/v1/categories/$LCAT"; expect_status 200 "delete empty category"; expect_json @data "[]" "nothing to return"
 req GET "/v1/branches/$CLIFTON"; expect_status 200 "read one branch"; expect_json .name Clifton "branch name"
+
+section "Menu ordering: categories and dishes move as a whole list"
+as manager
+req GET "/v1/restaurants/$RESTAURANT/categories"
+REVERSED=$(printf '%s' "$BODY" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8')).data;console.log(JSON.stringify({ids:d.map(c=>c.id).reverse()}))")
+ORIGINAL=$(printf '%s' "$BODY" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8')).data;console.log(JSON.stringify({ids:d.map(c=>c.id)}))")
+FIRST=$(jv_of "$REVERSED" .ids[0])
+req PUT "/v1/restaurants/$RESTAURANT/categories/order" "$REVERSED"; expect_status 200 "reorder categories"; expect_header x-db-queries "^([1-9]|1[0-2])$" "a handful of statements however many categories"
+req GET "/v1/restaurants/$RESTAURANT/categories"; expect_json '[0].id' "$FIRST" "the new order is saved"
+req GET "$MENU"; expect_json .categories[0].id "$FIRST" "and guests see it at once"
+req PUT "/v1/restaurants/$RESTAURANT/categories/order" "{\"ids\":[\"$FIRST\"]}"; expect_status 422 "a partial list is refused"
+req PUT "/v1/restaurants/$RESTAURANT/categories/order" "{\"ids\":[\"$FIRST\",\"$FIRST\"]}"; expect_status 400 "duplicates are refused"
+req PUT "/v1/restaurants/$RESTAURANT/categories/order" "$ORIGINAL"; expect_status 200 "restore the order"
+req GET "/v1/restaurants/$RESTAURANT/dishes"
+CAT_ID=$(jv '[0].categoryId')
+DISH_ORDER=$(printf '%s' "$BODY" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8')).data;const c=d[0].categoryId;console.log(JSON.stringify({ids:d.filter(x=>x.categoryId===c).map(x=>x.id).reverse()}))")
+req PUT "/v1/categories/$CAT_ID/dishes/order" "$DISH_ORDER"; expect_status 200 "reorder the dishes of a category"
+req PUT "/v1/categories/$CAT_ID/dishes/order" "{\"ids\":[\"$(uuid)\"]}"; expect_status 422 "unknown dish in the list"
+as waiter; req PUT "/v1/categories/$CAT_ID/dishes/order" "$DISH_ORDER"; expect_status 403 "waiters cannot reorder the menu"
+as other; req PUT "/v1/categories/$CAT_ID/dishes/order" "$DISH_ORDER"; expect_status 404 "another restaurant cannot"
+
+section "Dish photos"
+PNG="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+as manager; req PUT "/v1/dishes/$DISH_NAAN/photo" "{\"image\":\"$PNG\"}"; expect_status 200 "add a photo"
+expect_json_match .imagePath "^(/v1/public/dish-photos/[0-9a-f-]{36}|https://res.cloudinary.com/)" "the dish points at its picture"; PHOTO=$(jv .imagePath)
+req GET "$MENU"; expect_body_has "$PHOTO" "the guest menu carries the picture"
+if [[ "$PHOTO" == /v1/* ]]; then
+  TYPE=$(curl -s -D "$RUN_DIR/photo.h" -o "$RUN_DIR/photo.png" -w '%{content_type}' "$BASE$PHOTO"); expect_eq "$TYPE" "image/png" "the public address serves the picture"
+  expect_eq "$(head -c 4 "$RUN_DIR/photo.png" | od -An -tx1 | tr -d ' \n')" "89504e47" "with the original bytes"
+  expect_eq "$(grep -ci '^cache-control: public, max-age=31536000, immutable' "$RUN_DIR/photo.h")" 1 "cacheable forever"
+fi
+req PUT "/v1/dishes/$DISH_NAAN/photo" "{\"image\":\"$PNG\"}"; [ "$(jv .imagePath)" != "$PHOTO" ] && pass "a new photo gets a new address" || fail "new address" "unchanged"
+SECOND=$(jv .imagePath)
+if [[ "$PHOTO" == /v1/* ]]; then req GET "$PHOTO"; expect_status 404 "the replaced picture is gone"; fi
+req PUT "/v1/dishes/$DISH_NAAN/photo" '{"image":"data:image/svg+xml;base64,PHN2Zy8+"}'; expect_status 400 "SVG is refused (it can carry scripts)"
+req PUT "/v1/dishes/$DISH_NAAN/photo" '{"image":"https://example.com/a.png"}'; expect_status 400 "addresses are refused"
+req PUT "/v1/dishes/$DISH_NAAN/photo" '{"image":"data:image/jpeg;base64,iVBORw0KGgo="}'; expect_status 422 "a PNG pretending to be a JPEG is refused"
+node -e "process.stdout.write(JSON.stringify({image:'data:image/png;base64,'+'A'.repeat(250000)}))" > "$RUN_DIR/big-photo.json"
+STATUS=$(curl -s -o "$RUN_DIR/big.out" -w '%{http_code}' -X PUT "$BASE/v1/dishes/$DISH_NAAN/photo" -H "Authorization: Bearer $T" -H 'Content-Type: application/json' --data-binary "@$RUN_DIR/big-photo.json"); expect_status 400 "an oversized picture is refused"
+as waiter; req PUT "/v1/dishes/$DISH_NAAN/photo" "{\"image\":\"$PNG\"}"; expect_status 403 "waiters cannot change photos"
+as other; req DELETE "/v1/dishes/$DISH_NAAN/photo"; expect_status 404 "another restaurant cannot"
+as manager; req DELETE "/v1/dishes/$DISH_NAAN/photo"; expect_status 200 "remove the photo"; expect_json .imagePath null "dish has no picture"
+if [[ "$SECOND" == /v1/* ]]; then req GET "$SECOND"; expect_status 404 "removed picture is gone"; fi
+req GET "/v1/public/dish-photos/not-an-id"; expect_status 400 "bad photo id"
+
+section "Station names can be used again"
+req POST "/v1/restaurants/$RESTAURANT/stations" "{\"name\":\"Grill $SUFFIX\"}"; G1=$(jv .id)
+req POST "/v1/restaurants/$RESTAURANT/stations" "{\"name\":\"Grill $SUFFIX\"}"; expect_status 409 "duplicate station"; expect_json @message "A station with this name already exists" "clear message"
+req DELETE "/v1/stations/$G1" >/dev/null; req POST "/v1/restaurants/$RESTAURANT/stations" "{\"name\":\"Grill $SUFFIX\"}"; expect_status 201 "the name is free after removal"; req DELETE "/v1/stations/$(jv .id)" >/dev/null
 
 summary

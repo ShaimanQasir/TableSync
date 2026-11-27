@@ -166,3 +166,10 @@ export const DISHES: Record<string, DishSeed> = {
     lines: [['pork_sausage', 150, 'g'], ['egg', 2, 'pc'], ['oil', 15, 'ml']],
   },
 };
+
+/** How often guests order each dish in the demo history (relative weights; unlisted dishes count 1). */
+export const POPULARITY: Record<string, number> = {
+  chicken_karahi: 9, chicken_biryani: 10, garlic_naan: 12, seekh_kabab: 7, mint_lemonade: 8, mango_lassi: 6, daal_tadka: 5,
+  beef_nihari: 5, paneer_tikka: 4, gulab_jamun: 5, kheer: 3, fish_fry: 3, prawn_masala: 2, garden_salad: 3, chicken_soup: 4,
+  peanut_chaat: 2, sausage_and_eggs: 1,
+};

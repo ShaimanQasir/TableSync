@@ -6,7 +6,7 @@
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$HERE/lib.sh"
 
-docker exec tablesync-db-1 psql -U tablesync -d tablesync -q -c "
+docker exec tablesync-db-1 psql -U tablesync -d "$DB_NAME" -q -c "
   UPDATE payments SET failed_at = now(), failure_reason = 'test cleanup' WHERE confirmed_at IS NULL AND failed_at IS NULL;
   UPDATE staff_calls SET resolved_at = now() WHERE resolved_at IS NULL;
   UPDATE table_sessions SET closed_at = now() WHERE closed_at IS NULL;

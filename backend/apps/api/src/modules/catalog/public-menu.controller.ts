@@ -10,12 +10,15 @@ import { PublicMenuService } from './public-menu.service';
 export class PublicMenuController {
   constructor(private readonly menu: PublicMenuService) {}
 
-  /** The guest menu: cached in Redis server-side and revalidated by phones through ETag. */
+  /**
+   * The guest menu: cached in Redis server-side. Phones keep a copy but ask every time whether it changed (ETag, 304), so
+   * a new price or a sold-out dish is never hidden behind a stale copy.
+   */
   @Get(':restaurantSlug')
   @Message('Menu loaded')
   @Public()
-  @RateLimit('publicRead')
-  @HttpCache({ visibility: 'public', maxAgeSec: 30, staleWhileRevalidateSec: 300 })
+  @RateLimit('menu')
+  @HttpCache({ visibility: 'public', maxAgeSec: 0 })
   get(@Param() p: PublicMenuParamsDto, @Query() q: PublicMenuQueryDto) {
     return this.menu.getBySlug(p.restaurantSlug, q.branchId, q.locale);
   }

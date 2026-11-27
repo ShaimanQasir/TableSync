@@ -1,4 +1,5 @@
 import type { ItemState, OrderState, TableStatus } from '@tablesync/contracts';
+import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { humanize } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -20,11 +21,11 @@ const TABLE_TONE: Record<TableStatus, Tone> = {
 const ORDER_TONE: Record<OrderState, Tone> = { PENDING_APPROVAL: 'warning', APPROVED: 'success', REJECTED: 'danger', CANCELLED: 'neutral' };
 const ITEM_TONE: Record<ItemState, Tone> = { QUEUED: 'neutral', COOKING: 'brand', READY: 'success', SERVED: 'info', VOIDED: 'danger' };
 
-function Pill({ tone, label, className }: { tone: Tone; label: string; className?: string }) {
+function Pill({ tone, label, className }: { tone: Tone; label: ReactNode; className?: string }) {
   return <Badge variant="secondary" className={cn('border-0 font-medium', TONE_CLASS[tone], className)}>{label}</Badge>;
 }
 
 export const TableStatusBadge = ({ status }: { status: TableStatus }) => <Pill tone={TABLE_TONE[status]} label={humanize(status)} />;
 export const OrderStateBadge = ({ state }: { state: OrderState }) => <Pill tone={ORDER_TONE[state]} label={humanize(state)} />;
 export const ItemStateBadge = ({ state }: { state: ItemState }) => <Pill tone={ITEM_TONE[state]} label={humanize(state)} />;
-export const ToneBadge = ({ tone, children }: { tone: Tone; children: string }) => <Pill tone={tone} label={children} />;
+export const ToneBadge = ({ tone, children }: { tone: Tone; children: ReactNode }) => <Pill tone={tone} label={children} />;

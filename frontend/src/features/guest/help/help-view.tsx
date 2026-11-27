@@ -1,8 +1,6 @@
 'use client';
 
 import { BellRing, DoorOpen, GlassWater, HandHelping, Receipt, Settings2, Utensils, Wifi } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
 import type { CallKind } from '@tablesync/contracts';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { CopyButton } from '@/components/shared/copy-button';
@@ -12,10 +10,8 @@ import { PageHeader } from '@/components/shared/page-header';
 import { ToneBadge } from '@/components/shared/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { PreferencePicker } from '@/features/guest/preference-picker';
-import { ROUTES } from '@/config/routes';
-import { useCallStaff, useGuestCalls, useGuestSession, useReference, useSavePreferences } from '@/hooks/use-guest-data';
+import { PreferencesDialog } from '@/features/guest/preferences-dialog';
+import { useCallStaff, useGuestCalls, useGuestSession } from '@/hooks/use-guest-data';
 import { formatTime, humanize } from '@/lib/format';
 import { useCartStore } from '@/stores/cart-store';
 import { useGuestStore } from '@/stores/guest-store';
@@ -28,7 +24,6 @@ const CALLS: { kind: CallKind; label: string; icon: typeof BellRing }[] = [
 ];
 
 export function HelpView() {
-  const router = useRouter();
   const wifi = useGuestStore((s) => s.join?.branch.wifi);
   const call = useCallStaff();
   const calls = useGuestCalls();
@@ -75,7 +70,10 @@ export function HelpView() {
       )}
 
       <Card>
-        <CardHeader className="flex-row items-center justify-between"><CardTitle className="text-base">Allergies and diets</CardTitle><PreferencesDialog /></CardHeader>
+        <CardHeader className="flex-row items-center justify-between">
+          <CardTitle className="text-base">{session.data?.guest.displayName ?? 'About you'}</CardTitle>
+          <PreferencesDialog trigger={<Button variant="outline" size="sm"><Settings2 /> Edit name and allergies</Button>} />
+        </CardHeader>
         <CardContent className="space-y-2">
           <CodeChips codes={session.data?.guest.allergens ?? []} danger={session.data?.guest.allergens} emptyLabel="No allergies saved" />
           <CodeChips codes={session.data?.guest.diets ?? []} />
@@ -85,39 +83,14 @@ export function HelpView() {
       <ConfirmDialog
         trigger={<Button variant="ghost" className="w-full text-muted-foreground"><DoorOpen /> Leave this table</Button>}
         title="Leave this table?"
-        description="Your cart on this phone is cleared. Scan the QR code again to rejoin, and your seat is kept."
+        description="Your cart, and any order not sent yet, is cleared on this phone. Scan the QR code on the table again to rejoin, and your seat is kept."
         confirmLabel="Leave"
         onConfirm={() => {
-          const entry = useGuestStore.getState().lastEntryPath;
-          useCartStore.getState().finishSubmit();
+          useCartStore.getState().reset();
+          // The guest gate takes it from here, to the scanner.
           useGuestStore.getState().end();
-          router.replace(entry ?? ROUTES.home);
         }}
       />
     </>
-  );
-}
-
-function PreferencesDialog() {
-  const [open, setOpen] = useState(false);
-  const session = useGuestSession();
-  const reference = useReference();
-  const save = useSavePreferences();
-  const [allergens, setAllergens] = useState<string[]>([]);
-  const [diets, setDiets] = useState<string[]>([]);
-
-  return (
-    <Dialog open={open} onOpenChange={(next) => { if (next) { setAllergens(session.data?.guest.allergens ?? []); setDiets(session.data?.guest.diets ?? []); } setOpen(next); }}>
-      <DialogTrigger render={<Button variant="outline" size="sm" />}><Settings2 /> Edit</DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Allergies and diets</DialogTitle>
-          <DialogDescription>The menu hides what you cannot eat, and the kitchen is warned.</DialogDescription>
-        </DialogHeader>
-        <PreferencePicker title="I am allergic to" tone="danger" options={(reference.data?.allergens ?? []).map((a) => a.code)} selected={allergens} onChange={setAllergens} />
-        <PreferencePicker title="I follow" options={(reference.data?.diets ?? []).map((d) => d.code)} selected={diets} onChange={setDiets} />
-        <LoadingButton loading={save.isPending} onClick={() => save.mutate({ allergens, diets }, { onSuccess: () => setOpen(false) })}>Save</LoadingButton>
-      </DialogContent>
-    </Dialog>
   );
 }

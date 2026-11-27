@@ -30,8 +30,10 @@ RUN --mount=type=cache,target=/root/.npm,sharing=locked npm ci
 COPY frontend/ ./
 # Fixed at build time: where `/v1/*` is forwarded if the app is reached without the reverse proxy.
 ARG API_ORIGIN=http://api:3001
+# Versions the offline worker; pass the commit (CI does). Empty = a new id per build.
+ARG BUILD_ID=
 # Empty socket address = the page's own origin, which the reverse proxy forwards to the API (works for any domain).
-ENV API_ORIGIN=${API_ORIGIN} NEXT_PUBLIC_SOCKET_URL=
+ENV API_ORIGIN=${API_ORIGIN} NEXT_PUBLIC_SOCKET_URL= BUILD_ID=${BUILD_ID}
 RUN npm run build
 
 # 3. Run: only the traced standalone server, static assets and public files.

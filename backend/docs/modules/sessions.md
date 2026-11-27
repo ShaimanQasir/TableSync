@@ -1,8 +1,8 @@
 # Sessions (opening tables and guests joining)
 
 A **table session** is one party's sitting at a table, from being seated until closing. Guests join by scanning the table's QR code; there is no account.
-At most one session can be open per table (database rule). Branches choose how a session starts: **staff open it** and share a 6-character join code (default),
-or the **first guest scan opens it** (`selfOpenSessions`, for counter service).
+At most one session can be open per table (database rule). Branches choose how a session starts: the **first guest scan opens it** (`selfOpenSessions`, the default:
+scan to order, nothing to type), or **staff open it** and share a 6-character join code (`selfOpenSessions: false`).
 
 **Tables** `table_sessions`, `guests`, `guest_allergens`, `guest_diets` &nbsp;|&nbsp; **Code** `modules/sessions/`
 
@@ -18,7 +18,7 @@ or the **first guest scan opens it** (`selfOpenSessions`, for counter service).
 | POST | `/v1/sessions/:sessionId/move` | OWNER, MANAGER, WAITER | default | Move the party to another table (`200`, `data: []`) |
 | POST | `/v1/sessions/:sessionId/guests` | OWNER, MANAGER, WAITER | default | Add a guest without a phone (`201`) |
 | GET | `/v1/guest/session` | guest (works after close) | default | The guest's session, table, Wi-Fi |
-| PUT | `/v1/guest/preferences` | guest (open session) | default | Replace allergies and diets |
+| PUT | `/v1/guest/preferences` | guest (open session) | default | Replace allergies and diets, optionally the name |
 
 ### GET /v1/public/tables/:qrToken
 Path: `qrToken` = 8 to 64 characters of `A-Za-z0-9_-`. `200`:
@@ -33,7 +33,7 @@ Body (strict):
 | `qrToken` | string | as above |
 | `joinCode` | string, optional | exactly 6 of `A-Z0-9`; required unless the branch is self-open |
 | `deviceUuid` | uuid | identifies the phone; the same device always maps to the same guest |
-| `displayName` | string | trimmed, 1..40 |
+| `displayName` | string optional | trimmed, 1..40; omitted: a new guest is named after the seat (`Guest 2`), a returning one keeps the saved name |
 | `allergens` | string[] optional | up to 15 unique reference codes (`PEANUT`, `MILK`, ...); **omit to keep what is saved** |
 | `diets` | string[] optional | up to 15 unique codes (`VEGETARIAN`, `VEGAN`, `HALAL`) |
 
@@ -44,7 +44,7 @@ Behaviour:
 * No open session and the branch is staff-opened: `409 TABLE_NOT_SEATED` ("ask a waiter").
 * No open session and the branch is self-open: the session is created by this scan.
 * Open session, staff-opened branch: missing or wrong code is `403 JOIN_CODE_INVALID` (constant-time comparison).
-* Same `deviceUuid` again: the same guest, keeps its seat, name is updated; **allergies and diets are replaced only if sent**. A returning guest therefore can never lose
+* Same `deviceUuid` again: the same guest, keeps its seat; **name, allergies and diets are replaced only if sent**. A returning guest therefore can never lose
   a saved allergy by re-scanning.
 * Seat numbers are 1, 2, 3, ... assigned under a per-table advisory lock: six guests scanning an empty self-open table at once get six unique seats and share one session.
 * Unknown allergen or diet code: `422 UNKNOWN_REFERENCE`. Duplicates in the list: `400`.

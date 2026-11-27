@@ -69,7 +69,22 @@ req POST "/v1/tables/$TABLE_T6/qr/rotate"; expect_status 201 "rotate token"; NEW
 as none; req GET "/v1/public/tables/DEMO-CLIFTON-T6"; expect_status 404 "old printed code is dead"; req GET "/v1/public/tables/$NEW6"; expect_status 200 "new code works"
 as manager; req PATCH "/v1/tables/$TABLE_T6" '{"label":"T6"}' ; expect_status 200 "table still intact"
 
-section "Opening a table"
+section "Scan to order (the default): a scan alone starts the visit, with no name and no code"
+as manager; req POST "/v1/branches/$CLIFTON/areas" "{\"name\":\"Scan $SUFFIX\"}"; SCAN_AREA=$(jv .id)
+req POST "/v1/areas/$SCAN_AREA/tables" '{"label":"S1"}'; SCAN_TABLE=$(jv .id); SCAN_URL=$(jv .qr.url); SCAN_QR=${SCAN_URL##*/}
+PHONE=$(uuid)
+as none; req POST /v1/public/sessions/join "{\"qrToken\":\"$SCAN_QR\",\"deviceUuid\":\"$PHONE\"}"; expect_status 200 "scan joins a free table"; expect_json .guest.displayName "Guest 1" "named after the seat"; GUEST_T=$(jv .token)
+req POST /v1/public/sessions/join "{\"qrToken\":\"$SCAN_QR\",\"deviceUuid\":\"$(uuid)\"}"; expect_json .guest.displayName "Guest 2" "the next phone gets the next seat"
+T="$GUEST_T"; req PUT /v1/guest/preferences '{"displayName":"Hina","allergens":["PEANUT"],"diets":[]}'; expect_status 200 "the guest can add a name and allergies later"
+as none; req POST /v1/public/sessions/join "{\"qrToken\":\"$SCAN_QR\",\"deviceUuid\":\"$PHONE\"}"; expect_json .guest.displayName Hina "re-scanning keeps the name"; expect_json .guest.seatNo 1 "and the seat"
+SCAN_SESSION=$(jv .session.id); T=$(jv .token); req GET /v1/guest/session; expect_json .guest.allergens '["PEANUT"]' "and the allergies"
+as waiter; req POST "/v1/sessions/$SCAN_SESSION/close" >/dev/null
+as manager; req DELETE "/v1/tables/$SCAN_TABLE" >/dev/null; req DELETE "/v1/areas/$SCAN_AREA" >/dev/null
+
+section "Opening a table (branch asks for the waiter's code)"
+restore_scan_to_order() { as manager; req PATCH "/v1/branches/$CLIFTON" '{"selfOpenSessions":true}' >/dev/null; }
+trap restore_scan_to_order EXIT
+as manager; req PATCH "/v1/branches/$CLIFTON" '{"selfOpenSessions":false}'; expect_status 200 "a branch can require the code"
 as none; req POST /v1/public/sessions/join "$(join_body "$QR1" "$(uuid)" Ayesha)"; expect_status 409 "guest cannot join a table nobody opened"; expect_code TABLE_NOT_SEATED "not seated"
 as kitchen; req POST "/v1/tables/$TABLE_T1/sessions"; expect_status 403 "kitchen cannot open tables"
 as other;   req POST "/v1/tables/$TABLE_T1/sessions"; expect_status 404 "foreign staff cannot open tables"
@@ -144,4 +159,5 @@ as waiter; for t in "$TABLE_T2"; do req GET "/v1/branches/$CLIFTON/floor"; done
 as waiter; req GET "/v1/branches/$CLIFTON/floor"; S2=$(printf '%s' "$BODY" | node -e "const f=JSON.parse(require('fs').readFileSync(0,'utf8')).data;console.log(f.areas.flatMap(a=>a.tables).find(x=>x.label==='T2').sessionId)")
 req POST "/v1/sessions/$S2/close"; expect_status 200 "close the table opened by the race test"
 
+restore_scan_to_order; trap - EXIT
 summary

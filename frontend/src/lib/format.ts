@@ -29,3 +29,15 @@ export function isoDay(daysAgo = 0): string {
 }
 
 export const basisPoints = (bp: number): string => `${(bp / 100).toFixed(bp % 100 === 0 ? 0 : 1)}%`;
+
+/** Reads what a person types as a price ("1,450" or "1450.50") into minor units; nothing if it is not a price. */
+export function parsePrice(text: string, minorUnit = 2): number | null {
+  const clean = text.replace(/[,\s]/g, '');
+  if (!/^\d{1,7}(\.\d*)?$/.test(clean)) return null;
+  const [whole, fraction = ''] = clean.split('.');
+  if (fraction.length > minorUnit) return null;
+  return Number(whole) * 10 ** minorUnit + Number(fraction.padEnd(minorUnit, '0') || 0);
+}
+
+/** The editable form of an amount in minor units: 145050 becomes "1450.5". */
+export const priceText = (minor: number, minorUnit = 2): string => String(minor / 10 ** minorUnit);

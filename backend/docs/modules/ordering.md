@@ -41,8 +41,10 @@ Body (strict):
 | `items[].quantity` | integer | 1..50 |
 | `items[].note` | string, optional | 1..300 |
 | `items[].omissions` | uuid[] | up to 10 ingredient ids, default `[]` |
+| `items[].expectedUnitPriceMinor` | integer, optional | the price the guest was shown; compared, never charged |
 
-Clients cannot send prices, a guest id or a status (`400`): the server prices every line from the menu at that moment.
+Clients cannot set prices, a guest id or a status (`400`): the server prices every line from the menu at that moment. A client may say which price it
+*showed* (`expectedUnitPriceMinor`); if that is no longer the price the order is refused (rule 4) rather than charged differently.
 
 `201` response (`200` + `Idempotent-Replayed: true` when `clientUuid` was already accepted):
 
@@ -60,9 +62,12 @@ Rules, all inside one transaction:
 2. Every dish must exist in **this restaurant**, not be archived and not be sold out at the branch, otherwise the **whole order** is refused with
    `422 ITEM_UNAVAILABLE` and `dishIds` (an unknown dish and another restaurant's dish look identical, so nothing leaks).
 3. Omissions must be `isRemovable` ingredients of that dish, else `422 OMISSION_NOT_ALLOWED` (a database trigger enforces this too).
-4. **Allergen safety:** each line is checked against the guest's saved allergies and diets, taking omissions into account. The order is still accepted but
+4. If any `expectedUnitPriceMinor` differs from the current price, the whole order is refused with `409 PRICE_CHANGED` and
+   `data: [{ prices: [{ dishId, unitPriceMinor }] }]`, so the phone can show the new prices and ask again. This protects orders queued offline
+   against a price change made meanwhile. Checked after availability, so a sold-out dish is reported first.
+5. **Allergen safety:** each line is checked against the guest's saved allergies and diets, taking omissions into account. The order is still accepted but
    `allergenWarnings` lists what conflicts, and the staff inbox and kitchen ticket highlight it. Nothing is silently dropped or changed.
-5. Auto-approving branches (`autoApproveOrders`) store the order as `APPROVED` immediately and notify the kitchen.
+6. Auto-approving branches (`autoApproveOrders`) store the order as `APPROVED` immediately and notify the kitchen.
 
 **Idempotency:** retrying with the same `clientUuid` (dropped connection, offline queue replay) returns the original order and creates nothing.
 Eight simultaneous identical requests produce one `201` and seven `200`.

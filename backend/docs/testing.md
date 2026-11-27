@@ -16,6 +16,8 @@ npm test                                   # domain unit and property tests
 npm run test:curl                          # every API suite (about 4 minutes); needs the API running on :3001
 npm run build && npm run test:cloudinary   # Cloudinary uploads against a local stand-in (starts its own API on :3011)
 bash scripts/curl/run-all.sh 05 06         # selected suites
+# Against an API that uses another database (so your own data is left alone):
+BASE=http://localhost:3011 DB_NAME=tablesync_test bash scripts/curl/run-all.sh
 ```
 
 `run-all.sh` first runs `reset-demo.sh` (closes leftover sessions, archives test menu items and throwaway tables so each run starts from the seeded baseline), logs each demo user in
@@ -31,15 +33,15 @@ prints a status histogram; `status_of` returns one clean status code (used for r
 
 | Suite | Checks | Highlights |
 |-------|-------:|-----------|
-| `00_guardrails` | 45 | health, 404/415/400/413 shapes, malformed JSON, strict validation (unknown fields, types, UUIDs, cursors), security headers, request id handling, tampered tokens, CORS |
-| `01_auth` | 34 | login (mobile body vs web cookie), indistinguishable errors, rotation, **reuse revokes the family**, **concurrent refresh: one winner**, logout, **brute-force 429** |
-| `02_tenancy` | 77+ | role matrix, **cross-tenant 404s on every kind of resource**, branch validation, language rules, staff lifecycle, **cache invalidation on removal**, **last-owner race**, audit pagination |
-| `03_floor_sessions` | 109 | floor map query count, areas/tables validation, QR rotation kills printed codes, join-code rules, **rejoin keeps allergies**, **6 simultaneous scans: unique seats, one session**, **concurrent opens**, move, walk-ins, closing |
-| `04_catalog` | 100 | derived allergens follow ingredient edits at once, Urdu and fallback, ETag/304, **0-query cached hits**, **menu cost independent of dish count**, validation matrix, `If-Match`, cook vs customer view, archiving, per-branch stockouts |
-| `05_ordering_kitchen_calls` | 137 | **idempotent submit incl. 8 concurrent retries**, validation, unavailable and foreign dishes, omission rules, **allergen warnings**, inbox constant queries, **approve-vs-reject race**, kitchen board, **five screens tapping start**, **cancel-vs-start race**, CHECK constraints, void, walk-ins, auto-approval, calls (**claim race**, spam 429) |
-| `06_billing_payments_receipts` | 109 | hand-calculated bill and split, concurrent claims, locking, payment validation, **idempotent replay storm**, declined then good card, **double-spend race (2 of 5 succeed)**, staff confirmation, PAID, **real email in Mailpit**, reviews |
-| `07_recommendations_reports` | 50 | **no mood can surface an allergen**, diets, budget and spice limits, sold-out exclusion, report validation and RBAC |
-| `08_realtime` | 26 | socket auth, tenant room isolation, order lifecycle events, **nothing emitted for a rolled-back request**, call and menu events, **a removed waiter's socket is dropped** |
+| `00_guardrails` | 49 | health, 404/415/400/413 shapes, malformed JSON, strict validation (unknown fields, types, UUIDs, cursors), security headers, request id handling, tampered tokens, CORS |
+| `01_auth` | 36 | login (mobile body vs web cookie), indistinguishable errors, rotation, **reuse revokes the family**, **concurrent refresh: one winner**, logout, **brute-force 429** |
+| `02_tenancy` | 80 | role matrix, **cross-tenant 404s on every kind of resource**, branch validation, language rules, staff lifecycle, **cache invalidation on removal**, **last-owner race**, audit pagination |
+| `03_floor_sessions` | 145 | floor map query count, areas/tables validation, QR rotation kills printed codes, join-code rules, **rejoin keeps allergies**, **6 simultaneous scans: unique seats, one session**, **concurrent opens**, move, walk-ins, closing |
+| `04_catalog` | 143 | derived allergens follow ingredient edits at once, Urdu and fallback, ETag/304, **0-query cached hits**, **menu cost independent of dish count**, validation matrix, `If-Match`, cook vs customer view, archiving, per-branch stockouts, **category and dish ordering**, **dish photos** |
+| `05_ordering_kitchen_calls` | 147 | **idempotent submit incl. 8 concurrent retries**, **prices shown offline are checked (`PRICE_CHANGED`)**, validation, unavailable and foreign dishes, omission rules, **allergen warnings**, inbox constant queries, **approve-vs-reject race**, kitchen board, **five screens tapping start**, **cancel-vs-start race**, CHECK constraints, void, walk-ins, auto-approval, calls (**claim race**, spam 429) |
+| `06_billing_payments_receipts` | 112 | hand-calculated bill and split, concurrent claims, locking, payment validation, **idempotent replay storm**, declined then good card, **double-spend race (2 of 5 succeed)**, staff confirmation, PAID, **real email in Mailpit**, reviews |
+| `07_recommendations_reports` | 51 | **no mood can surface an allergen**, diets, budget and spice limits, sold-out exclusion, report validation and RBAC |
+| `08_realtime` | 27 | socket auth, tenant room isolation, order lifecycle events, **nothing emitted for a rolled-back request**, call and menu events, **a removed waiter's socket is dropped** |
 | `09_envelope` | 67 | **every response is `{status, success, message, data}`**: four keys in order, `data: []` when empty, one-line messages, `X-Error-Code` on 400/401/403/404/409/413/415/422/429, bodiless 304, health |
 
 Concurrency tests assert the *shape* of the outcome (for example exactly one `200` and the rest `409`), never a lucky ordering.
@@ -52,7 +54,7 @@ Every response carries `X-Request-Id`; the API logs one JSON line per request wi
 ## Caveats
 
 * The suites run against the **local Docker** database and Redis and assume the seeded demo data; they are not for shared or production databases.
-* `reset-demo.sh` writes directly to the dev database to close leftover sessions.
+* `reset-demo.sh` writes directly to the database named by `DB_NAME` (default `tablesync`) to close leftover sessions.
 * Several suites depend on real time (rate-limit windows are 60 seconds); `run-all.sh` ordering and the single up-front login keep them from interfering.
 
 ## Envelope check on every request

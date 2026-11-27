@@ -10,8 +10,11 @@ export const guestApi = {
   savePreferences: (body: PreferencesInput) => http.put<GuestSession['guest']>('/guest/preferences', { ...guest, body }),
   recommend: (body: RecommendationInput) => http.post<Recommendations>('/guest/recommendations', { ...guest, body, quiet: true }),
   orders: (scope: 'mine' | 'table') => http.get<Page<Order>>('/guest/orders', { ...guest, query: { scope, limit: 50 } }),
-  /** `clientUuid` makes a retry safe: the server returns the first order instead of creating a second. */
-  submitOrder: (body: SubmitOrderInput) => http.post<Order>('/guest/orders', { ...guest, body }),
+  /**
+   * `clientUuid` makes a retry safe: the server returns the first order instead of creating a second. Quiet, because the
+   * order outbox (`hooks/use-order-outbox.ts`) decides what to tell the guest, including for automatic retries.
+   */
+  submitOrder: (body: SubmitOrderInput) => http.post<Order>('/guest/orders', { ...guest, body, quiet: true }),
   cancelOrder: (orderId: string) => http.post<Order>(`/guest/orders/${orderId}/cancel`, { ...guest, body: {} }),
   calls: () => http.get<CallRequest[]>('/guest/calls', { ...guest }),
   callStaff: (body: CreateCallInput) => http.post<CallRequest>('/guest/calls', { ...guest, body }),

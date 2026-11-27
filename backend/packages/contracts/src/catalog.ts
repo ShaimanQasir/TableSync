@@ -74,6 +74,20 @@ export const recipeBody = z.strictObject({
     .max(30),
 });
 
+/** The new order of a list: every id exactly once, first comes first. */
+export const reorderBody = z.strictObject({
+  ids: z.array(uuid).min(1).max(500).refine((ids) => new Set(ids).size === ids.length, { message: 'each id may appear once' }),
+});
+
+/** A dish photo is sent as a data URL; clients shrink pictures first so they fit the request limit. */
+export const MAX_PHOTO_DATA_URL_LENGTH = 240_000;
+export const dishPhotoBody = z.strictObject({
+  image: z
+    .string()
+    .max(MAX_PHOTO_DATA_URL_LENGTH, 'the picture is too large')
+    .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/, 'a JPEG, PNG or WebP picture'),
+});
+
 /** Optimistic concurrency: a client may send If-Match with the dish version it last read. */
 export const ifMatchHeaders = z.looseObject({ 'if-match': z.string().regex(/^"?\d{1,9}"?$/).optional() });
 

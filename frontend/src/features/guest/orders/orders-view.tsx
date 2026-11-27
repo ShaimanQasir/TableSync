@@ -11,9 +11,11 @@ import { QueryBoundary } from '@/components/shared/query-boundary';
 import { ItemStateBadge, OrderStateBadge } from '@/components/shared/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { PendingOrders } from '@/features/guest/orders/pending-orders';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCancelOrder, useGuestOrders } from '@/hooks/use-guest-data';
 import { formatTime } from '@/lib/format';
+import { useCartStore } from '@/stores/cart-store';
 import { useGuestStore } from '@/stores/guest-store';
 import type { Order } from '@/api';
 
@@ -25,6 +27,7 @@ export function OrdersView() {
   const orders = useGuestOrders(scope);
   const myGuestId = useGuestStore((s) => s.join?.guest.id);
   const cancel = useCancelOrder();
+  const hasPending = useCartStore((s) => s.outbox.length > 0);
 
   return (
     <>
@@ -35,9 +38,11 @@ export function OrdersView() {
           <TabsTrigger value="table">Whole table</TabsTrigger>
         </TabsList>
       </Tabs>
+      <PendingOrders />
       <QueryBoundary query={orders}>
         {({ items }) =>
           items.length === 0 ? (
+            hasPending ? null : 
             <EmptyState icon={ScrollText} title="No orders yet" description="Pick something from the menu and send it to the kitchen." />
           ) : (
             <div className="space-y-3">

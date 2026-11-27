@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { parseTableCode } from '@/features/scanner/parse-table-code';
 import { readCodeFromImage, useQrCamera, type CameraState } from '@/features/scanner/use-qr-camera';
 import { cn } from '@/lib/utils';
+import { useGuestStore } from '@/stores/guest-store';
 
 const NOT_A_TABLE = 'That is not a TableSync table code. Scan the code on your table.';
 const NO_CODE = 'No QR code found in that picture. Fill the picture with the code and try again.';
@@ -43,7 +44,10 @@ export function ScannerView() {
 
   useEffect(() => {
     if (!found) return;
-    const timer = setTimeout(() => router.push(found), CONFIRM_MS);
+    const timer = setTimeout(() => {
+      useGuestStore.getState().markScanned(found);
+      router.push(found);
+    }, CONFIRM_MS);
     return () => clearTimeout(timer);
   }, [found, router]);
 

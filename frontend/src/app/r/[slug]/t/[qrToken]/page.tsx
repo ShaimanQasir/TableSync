@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { TableEntry } from '@/features/guest/table-entry';
+import { TableEntry } from '@/features/guest/entry/table-entry';
 
 export const metadata: Metadata = { title: 'Your table' };
 

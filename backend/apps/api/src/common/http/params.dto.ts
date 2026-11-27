@@ -14,6 +14,7 @@ export class CallParams extends createDto(idParams('callId')) {}
 export class BillParams extends createDto(idParams('billId')) {}
 export class PaymentParams extends createDto(idParams('paymentId')) {}
 export class DishParams extends createDto(idParams('dishId')) {}
+export class PhotoParams extends createDto(idParams('photoId')) {}
 export class CategoryParams extends createDto(idParams('categoryId')) {}
 export class StationParams extends createDto(idParams('stationId')) {}
 export class IngredientParams extends createDto(idParams('ingredientId')) {}

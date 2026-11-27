@@ -53,7 +53,7 @@ const body = createCallBody.parse({ kind: 'WATER' });          // same validatio
 1. The QR code opens `<PUBLIC_WEB_URL>/r/<restaurant-slug>/t/<qrToken>`.
 2. `GET /public/tables/:qrToken` returns the table label, branch, restaurant and `sessionOpen`. Show "ask your waiter to open the table" when it is closed on a staff-opened branch.
 3. `POST /public/sessions/join { qrToken, joinCode?, deviceUuid, displayName, allergens?, diets? }`. Generate `deviceUuid` once per phone and keep it in storage (it keeps the guest's seat on re-scan).
-   Ask for the 6-character `joinCode` when `branch.selfOpenSessions` is false. Response contains the guest `token` (12 hours), the Wi-Fi card (`branch.wifi`) and ids.
+   When `branch.selfOpenSessions` is true (the default) join at once, with no input: `displayName` is optional. Ask for the 6-character `joinCode` only when it is false. Response contains the guest `token` (12 hours), the Wi-Fi card (`branch.wifi`) and ids.
 4. Use that token as the bearer for every `/guest/*` call. After the table closes, `409 SESSION_CLOSED` is returned for writes; reads still work so the bill and receipt stay visible.
 5. Send allergies and diets only when the guest changes them; omitting them keeps what is saved (so a re-scan never erases an allergy).
 
@@ -104,7 +104,8 @@ The API is built for retries:
 * **Orders**: create `clientUuid = crypto.randomUUID()` when the guest taps "send" and store the order in a local outbox. Replay the same body until you get `201` or `200` (replay). A `200`
   with `Idempotent-Replayed: true` is success: the original order is returned and nothing is duplicated. Do not generate a new `clientUuid` on retry.
 * **Payments**: do the same with the `Idempotency-Key` header (one UUID per payment attempt). A retry after a timeout returns the first result.
-* Treat `409 ITEM_UNAVAILABLE`-style `422` answers as *final* (show which dishes to remove); treat `5xx`, `408` and network errors as *retry*.
+* Send `expectedUnitPriceMinor` with each order line; on `409 PRICE_CHANGED` show the new prices from `data[0].prices` and ask again.
+* Treat `422 ITEM_UNAVAILABLE`-style answers as *final* (show which dishes to remove); treat `5xx`, `408` and network errors as *retry*.
 * The menu includes everything needed to filter allergens locally (per-ingredient allergens, `isRemovable`), so the guest can still browse safely from a cached menu.
 * Read operations stay available after a table closes, so the bill and receipt can be shown at the end.
 

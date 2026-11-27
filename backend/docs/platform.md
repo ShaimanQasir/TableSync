@@ -62,8 +62,8 @@ because Nest never runs pipes on `@Headers()`.
 | Interceptor | Behaviour |
 |-------------|-----------|
 | `QueryCountInterceptor` | Adds `X-DB-Queries` outside production. |
-| `HttpCacheInterceptor` | For routes with `@HttpCache({visibility, maxAgeSec, staleWhileRevalidateSec})`: sets `ETag` (content hash) and `Cache-Control`, and answers `If-None-Match` with `304`. Used by `/v1/public/menu/:slug` and `/v1/reference`. |
-| `ResponseEnvelopeInterceptor` | Outermost. Wraps every success body as `{status, success, message, data}`; `message` comes from the route's `@Message('...')` (or `setResponseMessage` for dynamic cases such as an idempotent replay); `data` is `[]` for an empty result. A `304` is left bodiless. |
+| `HttpCacheInterceptor` | For routes with `@HttpCache({visibility, maxAgeSec})`: sets `ETag` (content hash) and `Cache-Control`, and answers `If-None-Match` with `304`. Used by `/v1/public/menu/:slug` and `/v1/reference`. |
+| `ResponseEnvelopeInterceptor` | Outermost. Wraps every success body as `{status, success, message, data}`; `message` comes from the route's `@Message('...')` (or `setResponseMessage` for dynamic cases such as an idempotent replay); `data` is `[]` for an empty result. A `304` is left bodiless. The one success response that is not JSON is a dish photo (`GET /v1/public/dish-photos/:photoId`), which is the picture itself; its errors still use the envelope. |
 | `TimeoutInterceptor` | Requests running longer than 20 seconds fail with `408 REQUEST_TIMEOUT`. |
 
 ## 5. Rate limiting (Redis, custom)
@@ -75,7 +75,9 @@ Guards run before validation, so malformed requests count against the limit too 
 | Policy | Limit | Window | Key | Applied to |
 |--------|-------|--------|-----|------------|
 | `default` | 300 | 60 s | principal (user or guest), else IP | every route without another policy |
-| `publicRead` | 120 | 60 s | IP | public menu, table landing, reference, health |
+| `publicRead` | 120 | 60 s | IP | table landing, reference, health |
+| `menu` | 1200 | 60 s | IP | the public menu (all guests of a venue share one IP and refetch it after every menu change; answered from cache) |
+| `media` | 1200 | 60 s | IP | dish photos |
 | `login` | 5 | 60 s | IP + email hash | `POST /v1/auth/login` |
 | `refresh` | 30 | 60 s | IP | refresh and logout |
 | `guestJoin` | 120 | 60 s | IP | `POST /v1/public/sessions/join` (guests of one venue share the Wi-Fi's public IP, so this is generous; guessing a 6-character code still takes years) |
@@ -101,7 +103,7 @@ old keys simply expire. Concurrent misses for one key share a single loader call
 | `staff` | staff user and memberships (authentication) | 60 s | member added, changed or removed |
 
 Invalidation runs **after the commit** that changed the data, so a request can never re-cache stale pre-commit data.
-Browsers and phones add a second layer through `ETag` and `Cache-Control: public, max-age=30, stale-while-revalidate=300` on the menu.
+Browsers and phones add a second layer through `ETag` and `Cache-Control: public, max-age=0` on the menu: they keep a copy but always check whether it changed.
 
 ## 7. Response and error format
 
@@ -146,6 +148,7 @@ The `Code` column below is the value of the `X-Error-Code` header.
 | `VERSION_CONFLICT` | 409 | stale `If-Match` on a dish |
 | `PAYLOAD_TOO_LARGE` | 413 | body over 256 KB |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | body is not JSON |
+| `PRICE_CHANGED` | 409 | an order was built from prices that have since changed (`data` lists the current ones) |
 | `UNKNOWN_REFERENCE`, `ITEM_UNAVAILABLE`, `OMISSION_NOT_ALLOWED`, `BILL_EMPTY`, `AMOUNT_EXCEEDS_DUE`, `PAYMENT_METHOD_INVALID` | 422 | well-formed request that breaks a business rule |
 | `RATE_LIMITED` | 429 | too many requests |
 | `INTERNAL` | 500 | unexpected; details are only in the log under the `X-Request-Id` |

@@ -7,7 +7,7 @@ import { RequestHeaders } from '../../common/http/request-headers.decorator';
 import { BranchDishParams, BranchParams, CategoryParams, DishParams, IngredientParams, RestaurantParams, StationParams } from '../../common/http/params.dto';
 import {
   CreateCategoryDto, CreateDishDto, CreateIngredientDto, CreateStationDto, DishPreviewQueryDto, IfMatchDto, RecipeDto,
-  UpdateCategoryDto, UpdateDishDto, UpdateIngredientDto, UpdateStationDto,
+  ReorderDto, UpdateCategoryDto, UpdateDishDto, UpdateIngredientDto, UpdateStationDto,
 } from './catalog.dto';
 import { CatalogService } from './catalog.service';
 
@@ -62,6 +62,20 @@ export class CatalogController {
   @Scoped('restaurant', 'restaurantId')
   createCategory(@Body() body: CreateCategoryDto, @CurrentScope() s: Scope, @CurrentUser() u: StaffPrincipal) {
     return this.catalog.createCategory(ctx(s, u), body);
+  }
+  @Put('restaurants/:restaurantId/categories/order')
+  @Message('Categories reordered')
+  @Staff(...MANAGEMENT)
+  @Scoped('restaurant', 'restaurantId')
+  orderCategories(@Body() body: ReorderDto, @CurrentScope() s: Scope, @CurrentUser() u: StaffPrincipal) {
+    return this.catalog.orderCategories(ctx(s, u), body.ids);
+  }
+  @Put('categories/:categoryId/dishes/order')
+  @Message('Dishes reordered')
+  @Staff(...MANAGEMENT)
+  @Scoped('category', 'categoryId')
+  orderDishes(@Param() p: CategoryParams, @Body() body: ReorderDto, @CurrentScope() s: Scope, @CurrentUser() u: StaffPrincipal) {
+    return this.catalog.orderDishes(ctx(s, u), p.categoryId, body.ids);
   }
   @Patch('categories/:categoryId')
   @Message('Category updated')

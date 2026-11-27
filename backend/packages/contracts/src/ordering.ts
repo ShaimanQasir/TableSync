@@ -1,11 +1,16 @@
 import { z } from 'zod';
-import { hasUniqueKeys, noteText, pageShape, uuid } from './common';
+import { hasUniqueKeys, minorUnits, noteText, pageShape, uuid } from './common';
 
 export const orderItemInput = z.strictObject({
   dishId: uuid,
   quantity: z.int().min(1).max(50),
   note: noteText.optional(),
   omissions: z.array(uuid).max(10).default([]),
+  /**
+   * The price the guest was shown. Never used to charge (the server prices every line), only compared: an order sent from a
+   * menu that is out of date, for example one queued while offline, is refused with PRICE_CHANGED instead of costing more than shown.
+   */
+  expectedUnitPriceMinor: minorUnits.optional(),
 });
 
 const itemsInput = z

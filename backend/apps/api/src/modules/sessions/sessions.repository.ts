@@ -72,7 +72,7 @@ export class SessionsRepository {
   }
 
   findGuest(sessionId: string, deviceUuid: string) {
-    return this.prisma.db.guest.findUnique({ where: { sessionId_deviceUuid: { sessionId, deviceUuid } }, select: { id: true, seatNo: true } });
+    return this.prisma.db.guest.findUnique({ where: { sessionId_deviceUuid: { sessionId, deviceUuid } }, select: { id: true, seatNo: true, displayName: true } });
   }
 
   async nextSeatNo(sessionId: string): Promise<number> {

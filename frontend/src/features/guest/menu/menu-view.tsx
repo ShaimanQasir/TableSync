@@ -8,12 +8,15 @@ import { FadeIn } from '@/components/shared/fade-in';
 import { QueryBoundary } from '@/components/shared/query-boundary';
 import { Input } from '@/components/ui/input';
 import { assessDish } from '@/features/guest/dish-safety';
-import { CartBar } from '@/features/guest/menu/cart-sheet';
 import { DishCard } from '@/features/guest/menu/dish-card';
 import { DishSheet } from '@/features/guest/menu/dish-sheet';
 import { MoodPicks } from '@/features/guest/menu/mood-picks';
+import { WelcomeBanner } from '@/features/guest/menu/welcome-banner';
 import { useGuestSession, useMenu } from '@/hooks/use-guest-data';
+import { useGuestStore } from '@/stores/guest-store';
 import type { MenuDish } from '@/api';
+
+const strictest = (...lists: (string[] | undefined)[]): string[] => [...new Set(lists.flatMap((list) => list ?? []))];
 
 export function MenuView() {
   const menu = useMenu();
@@ -21,14 +24,18 @@ export function MenuView() {
   const [openDishId, setOpenDishId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
 
-  const allergens = useMemo(() => session.data?.guest.allergens ?? [], [session.data]);
-  const diets = useMemo(() => session.data?.guest.diets ?? [], [session.data]);
+  const profile = useGuestStore((s) => s.profile);
+  // Both the visit (server) and this phone know the guest's allergies; either copy can be the older one (a save made just before
+  // going offline, a saved copy restored without a connection). Warning about both means a warning is never lost.
+  const allergens = useMemo(() => strictest(session.data?.guest.allergens, profile.allergens), [session.data, profile.allergens]);
+  const diets = useMemo(() => strictest(session.data?.guest.diets, profile.diets), [session.data, profile.diets]);
   const dishes = useMemo(() => new Map<string, MenuDish>((menu.data?.categories ?? []).flatMap((c) => c.dishes).map((d) => [d.id, d])), [menu.data]);
   const openDish = openDishId ? (dishes.get(openDishId) ?? null) : null;
   const query = search.trim().toLowerCase();
 
   return (
     <>
+      <WelcomeBanner />
       {allergens.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-destructive/10 p-3 text-sm">
           <ShieldAlert className="size-4 text-destructive" /> <span className="font-medium text-destructive">Avoiding:</span>
@@ -63,7 +70,6 @@ export function MenuView() {
         }}
       </QueryBoundary>
       <DishSheet dish={openDish} safety={openDish ? assessDish(openDish, allergens, diets) : null} guestAllergens={allergens} onClose={() => setOpenDishId(null)} />
-      <CartBar />
     </>
   );
 }

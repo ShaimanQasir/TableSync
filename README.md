@@ -16,4 +16,7 @@ small `@tablesync/contracts` package (request schemas, enums, error codes, socke
 * **Run the backend:** see [backend/README.md](backend/README.md)
 * **Run the web app:** see [frontend/README.md](frontend/README.md)
 * **Build another client (mobile) against the API:** read [backend/docs/frontend-integration.md](backend/docs/frontend-integration.md); the web app's `src/api` folder is framework-free and a good starting point
+* **Offline mode:** the web app installs on a phone and keeps working without a connection; see [frontend/README.md](frontend/README.md#offline-mode)
+* **Continuous integration and deployment:** every push runs the full test suite and boots the production stack (`.github/workflows/ci.yml`);
+  pushing a version tag deploys to your server (`.github/workflows/deploy.yml`, see [deploy/README.md](deploy/README.md#continuous-integration-and-deployment))
 * **All documentation:** [backend/docs/README.md](backend/docs/README.md)

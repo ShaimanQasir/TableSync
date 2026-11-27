@@ -9,6 +9,6 @@ export function useAction<Variables, Result>(run: (variables: Variables) => Prom
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: run,
-    onSuccess: () => Promise.all(refresh.map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+    onSettled: () => Promise.all(refresh.map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
   });
 }

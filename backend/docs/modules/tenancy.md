@@ -40,7 +40,7 @@ translation; otherwise `409 CONFLICT` with `{ "missing": { "categories": n, "ing
 | `taxRateBp` | int | 0..10000 basis points (1600 = 16%), default 0 |
 | `serviceChargeBp` | int | 0..10000, default 0 |
 | `autoApproveOrders` | boolean | default `false`; when true orders skip the staff inbox |
-| `selfOpenSessions` | boolean | default `false`; when true guests open their own table session (counter service) |
+| `selfOpenSessions` | boolean | default `true`: scanning a table's QR code starts the visit; `false`: a waiter opens the table and guests type the join code |
 | `wifiSsid`, `wifiPassword` | string or null | set or cleared **together** (`400` otherwise) |
 
 `POST` requires only `name`. `PATCH` accepts any subset (at least one field; unknown fields such as `restaurantId` are `400`). New bills copy the current

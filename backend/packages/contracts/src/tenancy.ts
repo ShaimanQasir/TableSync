@@ -39,7 +39,7 @@ export const createBranchBody = z
     taxRateBp: branchShape.taxRateBp.default(0),
     serviceChargeBp: branchShape.serviceChargeBp.default(0),
     autoApproveOrders: branchShape.autoApproveOrders.default(false),
-    selfOpenSessions: branchShape.selfOpenSessions.default(false),
+    selfOpenSessions: branchShape.selfOpenSessions.default(true),
     wifiSsid: branchShape.wifiSsid.optional(),
     wifiPassword: branchShape.wifiPassword.optional(),
   })
