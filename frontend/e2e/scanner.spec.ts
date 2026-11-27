@@ -21,7 +21,7 @@ test.describe('table code scanner', () => {
       // The printed code may name another address (the public one); only its table path is used.
       writeCameraVideo(VIDEO, `https://printed-cards.example/r/demo-cafe/t/${table.qrToken}`);
       await page.goto('/');
-      await page.getByRole('link', { name: 'Scan a table code' }).click();
+      await page.getByRole('link', { name: 'Scan your table' }).click();
       await expect(page).toHaveURL(/\/scan$/);
       await expect(page.getByText('Table found')).toBeVisible({ timeout: 20_000 });
       await expect(page).toHaveURL(new RegExp(`localhost:\\d+/r/demo-cafe/t/${table.qrToken}$`));
