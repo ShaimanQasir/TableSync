@@ -33,7 +33,7 @@ export default function HomePage() {
         </Link>
       </header>
 
-      <div className="mx-auto grid w-full max-w-[1440px] flex-1 content-start justify-items-center gap-y-11 px-6 pb-12 pt-9 text-center lg:grid-cols-[minmax(0,1fr)_auto] lg:grid-rows-[1fr_auto] lg:content-stretch lg:justify-items-start lg:gap-x-8 lg:px-12 lg:py-11 lg:text-left min-[90rem]:px-16">
+      <div className="home-body mx-auto grid w-full max-w-[1440px] flex-1 content-start justify-items-center gap-y-11 px-6 pb-12 pt-9 text-center lg:grid-cols-[minmax(0,1fr)_auto] lg:grid-rows-[1fr_auto] lg:content-stretch lg:justify-items-start lg:gap-x-8 lg:px-12 lg:py-11 lg:text-left min-[90rem]:px-16">
         <div className="w-full max-w-[420px] sm:max-w-[640px] lg:col-start-1 lg:row-start-1 lg:max-w-none lg:self-center">
           <h1 className="font-heading text-[min(28px,7.4vw)] uppercase leading-[1.4] tracking-[0.1em] sm:text-[40px] lg:leading-[1.32] lg:tracking-[0.12em] xl:text-[min(3.47vw,50px)]">
             Every table,
@@ -54,11 +54,11 @@ export default function HomePage() {
         </div>
 
         <div className="flex items-start gap-[22px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
-          <ScanPhone className="hidden xl:mt-20 xl:block xl:[zoom:0.88] min-[90rem]:[zoom:1]" />
-          <MenuPhone className="[zoom:0.94] lg:[zoom:1] xl:[zoom:0.88] min-[90rem]:[zoom:1]" />
+          <ScanPhone className="home-phone hidden xl:mt-20 xl:block xl:[--phone-width:0.88] min-[90rem]:[--phone-width:1]" />
+          <MenuPhone className="home-phone [--phone-width:0.94] lg:[--phone-width:1] xl:[--phone-width:0.88] min-[90rem]:[--phone-width:1]" />
         </div>
 
-        <HomePoints className="w-full max-w-[420px] lg:col-start-1 lg:row-start-2 lg:max-w-[640px]" />
+        <HomePoints className="home-points w-full max-w-[420px] lg:col-start-1 lg:row-start-2 lg:max-w-[640px]" />
       </div>
     </main>
   );

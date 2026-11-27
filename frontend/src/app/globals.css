@@ -162,3 +162,40 @@
     --border: #999999;
   }
 }
+
+/*
+ * Home page phones: the smaller of what the window width and the window height allow.
+ * On desktop the whole page fits without scrolling, so shorter windows get tighter spacing and smaller phones.
+ */
+.home-phone {
+  zoom: min(var(--phone-width, 1), var(--phone-fit, 1));
+}
+@media (min-width: 64rem) and (max-height: 899px) {
+  .home-body {
+    padding-block: 1.25rem;
+  }
+}
+@media (min-width: 64rem) and (max-height: 814px) {
+  .home-body {
+    --phone-fit: 0.92;
+  }
+}
+@media (min-width: 64rem) and (max-height: 757px) {
+  .home-body {
+    --phone-fit: 0.84;
+  }
+}
+@media (min-width: 64rem) and (max-height: 700px) {
+  .home-body {
+    --phone-fit: 0.76;
+    row-gap: 1.25rem;
+  }
+  .home-points {
+    row-gap: 0.75rem;
+  }
+}
+@media (min-width: 64rem) and (max-height: 644px) {
+  .home-body {
+    --phone-fit: 0.68;
+  }
+}
