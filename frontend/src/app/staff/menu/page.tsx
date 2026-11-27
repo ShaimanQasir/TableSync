@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { MenuBoard } from '@/features/staff/menu/menu-board';
+import { MenuScreen } from '@/features/staff/menu/menu-screen';
 
 export const metadata: Metadata = { title: 'Menu' };
 
 export default function MenuPage() {
-  return <MenuBoard />;
+  return <MenuScreen />;
 }

@@ -1,7 +1,11 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
-/** Direct backend address for test setup; against a deployment it is the same public origin (the proxy routes /v1 to the API). */
-export const BACKEND = `${process.env.E2E_BASE_URL ?? 'http://localhost:3001'}/v1`;
+/**
+ * Direct backend address for test setup. Against a deployment it is the same public origin (the proxy routes /v1 to the
+ * API); set E2E_API_URL when the API under test runs on its own port.
+ */
+export const BACKEND_ORIGIN = process.env.E2E_API_URL ?? process.env.E2E_BASE_URL ?? 'http://localhost:3001';
+export const BACKEND = `${BACKEND_ORIGIN}/v1`;
 export const PASSWORD = 'Passw0rd!2026';
 /** `qa` is a second waiter account: logins are rate limited per account, so tests can spread them out. */
 export type DemoRole = 'owner' | 'manager' | 'waiter' | 'kitchen' | 'qa';
@@ -9,7 +13,7 @@ export type DemoRole = 'owner' | 'manager' | 'waiter' | 'kitchen' | 'qa';
 interface Envelope<T> { status: number; success: boolean; message: string; data: T }
 
 /** A direct backend call, used to prepare and clean up test data without going through the UI. */
-export async function api<T>(request: APIRequestContext, method: 'GET' | 'POST' | 'DELETE', path: string, token?: string, data?: unknown): Promise<T> {
+export async function api<T>(request: APIRequestContext, method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, token?: string, data?: unknown): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
   const response = await request.fetch(`${BACKEND}${path}`, { method, headers, data: data === undefined ? undefined : JSON.stringify(data) });

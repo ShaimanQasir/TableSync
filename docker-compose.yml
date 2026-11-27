@@ -128,7 +128,7 @@ services:
     build:
       context: .
       dockerfile: frontend/Dockerfile
-      args: { API_ORIGIN: "http://api:3001" }
+      args: { API_ORIGIN: "http://api:3001", BUILD_ID: "${BUILD_ID:-}" }
     image: tablesync/web:${TABLESYNC_VERSION:-latest}
     # Next.js writes its runtime cache here; node (uid 1000) owns the memory-backed mount.
     tmpfs: ["/tmp", "/app/frontend/.next/cache:uid=1000,gid=1000"]

@@ -1,24 +1,24 @@
 import { v2 as cloudinary } from 'cloudinary';
-import type { AppConfig } from '../../../config/app-config';
-import type { QrImageStorage } from '../../../database/generated/client';
+import type { AppConfig } from '../../config/app-config';
+import type { ImageStorage } from '../../database/generated/client';
 
 export interface SavedImage {
-  storage: QrImageStorage;
-  /** An https address, or a `data:` URL when the image lives in the database. */
+  storage: ImageStorage;
+  /** An https address, or the `data:` URL that was passed in when the image stays in the database. */
   imageUrl: string;
   /** The Cloudinary asset id, needed to delete it; null for database images. */
   publicId: string | null;
 }
 
-/** Where a table's QR picture is kept. */
-export interface QrImageStore {
-  readonly storage: QrImageStorage;
-  /** `png` is a data URL; `key` names the asset and is stable for one table and code, so saving again overwrites it. */
-  save(png: string, key: string): Promise<SavedImage>;
+/** Where a picture is kept. */
+export interface ImageStore {
+  readonly storage: ImageStorage;
+  /** `image` is a data URL; `key` names the asset, so saving under the same key again overwrites it. */
+  save(image: string, key: string): Promise<SavedImage>;
   remove(publicId: string): Promise<void>;
 }
 
-export const QR_IMAGE_STORE = Symbol('QR_IMAGE_STORE');
+export const IMAGE_STORE = Symbol('IMAGE_STORE');
 
 const UPLOAD_TIMEOUT_MS = 8000;
 
@@ -30,18 +30,18 @@ const explain = (err: unknown): never => {
   throw err;
 };
 
-/** Keeps the picture inside the database row. Needs no external service. */
-export class DatabaseQrImageStore implements QrImageStore {
+/** Leaves the picture to the caller to keep in the database. Needs no external service. */
+export class DatabaseImageStore implements ImageStore {
   readonly storage = 'DATABASE';
 
-  async save(png: string): Promise<SavedImage> {
-    return { storage: 'DATABASE', imageUrl: png, publicId: null };
+  async save(image: string): Promise<SavedImage> {
+    return { storage: 'DATABASE', imageUrl: image, publicId: null };
   }
 
   async remove(): Promise<void> {}
 }
 
-export class CloudinaryQrImageStore implements QrImageStore {
+export class CloudinaryImageStore implements ImageStore {
   readonly storage = 'CLOUDINARY';
 
   constructor(
@@ -59,9 +59,9 @@ export class CloudinaryQrImageStore implements QrImageStore {
     });
   }
 
-  async save(png: string, key: string): Promise<SavedImage> {
+  async save(image: string, key: string): Promise<SavedImage> {
     const asset = await cloudinary.uploader
-      .upload(png, { public_id: `${this.folder}/${key}`, overwrite: true, invalidate: true, resource_type: 'image', timeout: UPLOAD_TIMEOUT_MS })
+      .upload(image, { public_id: `${this.folder}/${key}`, overwrite: true, invalidate: true, resource_type: 'image', timeout: UPLOAD_TIMEOUT_MS })
       .catch(explain);
     return { storage: 'CLOUDINARY', imageUrl: asset.secure_url, publicId: asset.public_id };
   }
@@ -71,7 +71,7 @@ export class CloudinaryQrImageStore implements QrImageStore {
   }
 }
 
-export const createQrImageStore = (config: AppConfig): QrImageStore =>
+export const createImageStore = (config: AppConfig): ImageStore =>
   config.CLOUDINARY_URL
-    ? new CloudinaryQrImageStore(config.CLOUDINARY_URL, config.CLOUDINARY_FOLDER, config.CLOUDINARY_API_BASE)
-    : new DatabaseQrImageStore();
+    ? new CloudinaryImageStore(config.CLOUDINARY_URL, config.CLOUDINARY_FOLDER, config.CLOUDINARY_API_BASE)
+    : new DatabaseImageStore();

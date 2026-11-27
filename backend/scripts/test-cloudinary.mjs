@@ -1,6 +1,7 @@
 // End-to-end test of the Cloudinary integration without a Cloudinary account: a local stand-in receives the signed upload and
 // delete calls the API makes. It checks the signature, decodes the uploaded PNG to prove the code opens the right table,
-// and covers reuse, rotation, removal and an outage (the picture is kept in the database, then uploaded once the service is back).
+// and covers reuse, rotation, removal, dish photos and an outage (the picture is kept in the database, then uploaded once the
+// service is back).
 //   Needs the local database and Redis (npm run infra:up), demo data and a built API (npm run build).
 //   npm run test:cloudinary
 import { spawn } from 'node:child_process';
@@ -108,7 +109,7 @@ try {
   const first = uploads().at(-1);
   check(uploads().length === 1 && first.path === `/v1_1/${CLOUD}/image/upload`, 'exactly one upload to the right account', `${uploads().length} ${first?.path}`);
   check(first.signatureOk, 'the upload is correctly signed');
-  check(first.form.public_id.startsWith(`tablesync/table-qr/${created.data.id}-`), 'stored in the QR folder under the table', first.form.public_id);
+  check(first.form.public_id.includes(`/qr-${created.data.id}-`), 'stored in the TableSync folder, named after the table', first.form.public_id);
   check(decode(first.form.file) === created.data.qr.url, 'the uploaded picture decodes to the table guest address', `${decode(first.form.file)} vs ${created.data.qr.url}`);
 
   console.log('The stored picture is reused');
@@ -124,6 +125,26 @@ try {
   console.log('Removing the table deletes its picture');
   const removed = await call('DELETE', `/tables/${created.data.id}`, token);
   check(removed.status === 200 && destroys().at(-1).form.public_id === uploads().at(-1).form.public_id, 'picture deleted with the table');
+
+  console.log('Dish photos are uploaded, replaced and deleted');
+  const dishes = await call('GET', `/restaurants/${restaurant}/dishes`, token);
+  const dish = dishes.data.find((d) => d.imagePath === null);
+  const picture = `data:image/png;base64,${PNG.sync.write(new PNG({ width: 4, height: 4 })).toString('base64')}`;
+  const removePhoto = () => call('DELETE', `/dishes/${dish.id}/photo`, token);
+  const removeFloor = cleanUp;
+  cleanUp = async () => {
+    await removePhoto();
+    await removeFloor();
+  };
+  const withPhoto = await call('PUT', `/dishes/${dish.id}/photo`, token, { image: picture });
+  const photo = uploads().at(-1);
+  check(withPhoto.status === 200 && withPhoto.data.imagePath?.startsWith(`https://res.cloudinary.com/${CLOUD}/`), 'the dish carries the Cloudinary image address', JSON.stringify(withPhoto).slice(0, 200));
+  check(photo.signatureOk && photo.form.public_id.includes('/dish-') && photo.form.file === picture, 'the picture itself is uploaded, signed, under a dish name', photo.form.public_id);
+  await call('PUT', `/dishes/${dish.id}/photo`, token, { image: picture });
+  check(destroys().at(-1).form.public_id === photo.form.public_id, 'replacing a photo deletes the old one');
+  const second = uploads().at(-1);
+  const bare = await removePhoto();
+  check(bare.status === 200 && bare.data.imagePath === null && destroys().at(-1).form.public_id === second.form.public_id, 'removing a photo deletes it');
 
   console.log('An upload outage never blocks the floor');
   failing = true;

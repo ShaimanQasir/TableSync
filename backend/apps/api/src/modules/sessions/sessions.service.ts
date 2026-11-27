@@ -172,19 +172,23 @@ export class SessionsService {
 
   async updatePreferences(guestId: string, dto: PreferencesDto) {
     await this.assertPreferences(dto.allergens, dto.diets);
-    await this.prisma.transaction(() => this.repo.updatePreferences(guestId, dto.allergens, dto.diets));
+    await this.prisma.transaction(async () => {
+      if (dto.displayName !== undefined) await this.repo.renameGuest(guestId, dto.displayName);
+      await this.repo.updatePreferences(guestId, dto.allergens, dto.diets);
+    });
     return { allergens: dto.allergens, diets: dto.diets };
   }
 
   /** A returning device keeps its seat; a new one takes the next seat number. Runs under the table advisory lock. */
-  private async upsertGuest(sessionId: string, dto: { deviceUuid: string; displayName: string; allergens?: string[] | undefined; diets?: string[] | undefined }) {
+  private async upsertGuest(sessionId: string, dto: { deviceUuid: string; displayName?: string | undefined; allergens?: string[] | undefined; diets?: string[] | undefined }) {
     const existing = await this.repo.findGuest(sessionId, dto.deviceUuid);
     if (existing) {
-      await this.repo.renameGuest(existing.id, dto.displayName);
+      if (dto.displayName !== undefined) await this.repo.renameGuest(existing.id, dto.displayName);
       if (dto.allergens !== undefined || dto.diets !== undefined) await this.repo.updatePreferences(existing.id, dto.allergens, dto.diets);
-      return { id: existing.id, displayName: dto.displayName, seatNo: existing.seatNo };
+      return { id: existing.id, displayName: dto.displayName ?? existing.displayName, seatNo: existing.seatNo };
     }
-    return this.repo.createGuest({ sessionId, deviceUuid: dto.deviceUuid, displayName: dto.displayName, seatNo: await this.repo.nextSeatNo(sessionId), allergens: dto.allergens ?? [], diets: dto.diets ?? [] });
+    const seatNo = await this.repo.nextSeatNo(sessionId);
+    return this.repo.createGuest({ sessionId, deviceUuid: dto.deviceUuid, displayName: dto.displayName ?? `Guest ${seatNo}`, seatNo, allergens: dto.allergens ?? [], diets: dto.diets ?? [] });
   }
 
   private async assertPreferences(allergens: string[], diets: string[]): Promise<void> {

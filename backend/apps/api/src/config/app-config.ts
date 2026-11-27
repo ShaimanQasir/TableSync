@@ -24,7 +24,7 @@ const schema = z
     DB_LOG_QUERIES: z.stringbool().default(false),
     /** Where table QR images are uploaded: cloudinary://<api key>:<api secret>@<cloud name>. Without it they are kept in the database. */
     CLOUDINARY_URL: blankAsUnset(z.string().regex(/^cloudinary:\/\/[^:@\/]+:[^:@\/]+@[\w-]+$/, 'must look like cloudinary://<api key>:<api secret>@<cloud name>').optional()),
-    CLOUDINARY_FOLDER: blankAsUnset(z.string().regex(/^[\w\-\/]{1,100}$/).default('tablesync/table-qr')),
+    CLOUDINARY_FOLDER: blankAsUnset(z.string().regex(/^[\w\-\/]{1,100}$/).default('tablesync')),
     /** Only for a regional Cloudinary API host (or a test double). The SDK requires https. */
     CLOUDINARY_API_BASE: blankAsUnset(z.url({ protocol: /^https$/ }).optional()),
   })

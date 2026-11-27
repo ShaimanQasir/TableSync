@@ -6,11 +6,11 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 import { FormField } from '@/components/shared/form-field';
 import { LoadingButton } from '@/components/shared/loading-button';
+import { SelectField } from '@/components/shared/select-field';
 import { TableModel } from '@/components/shared/table-model/table-model';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { contractResolver } from '@/lib/form-errors';
 import { humanize } from '@/lib/format';
 
@@ -82,13 +82,7 @@ export function TableFormDialog({ title, description, submitLabel, areas, initia
 
           {areas.length > 1 && (
             <Controller control={control} name="areaId" render={({ field }) => (
-              <div className="space-y-1.5">
-                <Label>Area</Label>
-                <Select items={areaItems} value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger className="w-full" aria-label="Area"><SelectValue /></SelectTrigger>
-                  <SelectContent>{areaItems.map((a) => <SelectItem key={a.value} value={a.value}>{a.label}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
+              <SelectField label="Area" items={areaItems} value={field.value} onChange={field.onChange} />
             )} />
           )}
           <LoadingButton type="submit" size="lg" className="w-full" loading={pending}>{submitLabel}</LoadingButton>

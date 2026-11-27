@@ -1,19 +1,12 @@
-import { Flame, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { ShieldAlert, ShieldCheck } from 'lucide-react';
+import { DishPhoto } from '@/components/shared/dish-photo';
 import { Money } from '@/components/shared/money';
+import { SpiceLevel } from '@/components/shared/spice-level';
 import { Badge } from '@/components/ui/badge';
 import type { DishSafety } from '@/features/guest/dish-safety';
 import { humanize } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { MenuDish } from '@/api';
-
-export function SpiceLevel({ level }: { level: number }) {
-  if (level === 0) return null;
-  return (
-    <span className="inline-flex" aria-label={`Spice level ${level} of 5`}>
-      {Array.from({ length: level }, (_, i) => <Flame key={i} className="size-3.5 text-brand" />)}
-    </span>
-  );
-}
 
 export function SafetyBadge({ safety }: { safety: DishSafety }) {
   if (safety.level === 'unsafe') {
@@ -34,8 +27,9 @@ export function DishCard({ dish, safety, onOpen }: { dish: MenuDish; safety: Dis
       onClick={onOpen}
       className={cn('flex w-full flex-col gap-2 rounded-2xl border bg-card p-4 text-left transition-colors hover:border-brand focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none', blocked && 'opacity-60')}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+      <div className="flex items-start gap-3">
+        {dish.imagePath && <DishPhoto src={dish.imagePath} name={dish.name} className="size-20 shrink-0 rounded-xl" />}
+        <div className="min-w-0 flex-1">
           <p className="font-medium">{dish.name}</p>
           {dish.description && <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{dish.description}</p>}
         </div>

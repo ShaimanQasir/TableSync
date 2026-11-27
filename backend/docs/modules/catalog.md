@@ -4,13 +4,14 @@ The menu is stored once and shown two ways: the **customer view** (names, ingred
 (exact scaled quantities, numbered method with timers, station). Allergens and diet suitability are **derived from ingredients**, never typed.
 
 **Tables** `stations`, `menu_categories`(+translations), `ingredients`(+translations, allergens, diet conflicts), `dishes`(+translations), `dish_ingredients`,
-`recipe_steps`, `branch_dish_stockouts` &nbsp;|&nbsp; **Code** `modules/catalog/` (admin: `CatalogController`; guests: `PublicMenuController`)
+`recipe_steps`, `branch_dish_stockouts`, `dish_photos` &nbsp;|&nbsp; **Code** `modules/catalog/` (admin: `CatalogController`, `DishPhotoController`; guests: `PublicMenuController`, `PublicDishPhotoController`)
 
 ## Public (guests, no token)
 
 | Method | Path | Rate | Purpose |
 |--------|------|------|---------|
-| GET | `/v1/public/menu/:restaurantSlug?branchId=<uuid>&locale=<xx>` | `publicRead` | The guest menu |
+| GET | `/v1/public/menu/:restaurantSlug?branchId=<uuid>&locale=<xx>` | `menu` | The guest menu |
+| GET | `/v1/public/dish-photos/:photoId` | `media` | A dish photo kept in the database (the picture itself, not JSON) |
 | GET | `/v1/reference` | `publicRead` | Allergen, diet, unit, locale and currency lists |
 
 ### GET /v1/public/menu/:restaurantSlug
@@ -35,7 +36,7 @@ to the restaurant default and the response says which was used; a malformed valu
 * `available` is false when the dish is sold out at that branch.
 * Empty categories are hidden. Missing translations fall back to the default language, so a dish is never hidden by a translation gap.
 * **Caching:** built once per (restaurant, branch, locale), kept in Redis for 5 minutes, invalidated instantly by any menu write or stockout. Headers `ETag` and
-  `Cache-Control: public, max-age=30, stale-while-revalidate=300`; `If-None-Match` returns `304`. A cold build costs 14 SQL statements **regardless of dish count**; a warm hit costs 0.
+  `Cache-Control: public, max-age=0`, so a phone checks on every read and gets `304` (via `If-None-Match`) when nothing changed; a new price or sold-out dish is never hidden by a stale copy. A cold build costs 14 SQL statements **regardless of dish count**; a warm hit costs 0.
 
 ### GET /v1/reference
 `{ allergens: [{code}], diets: [{code}], units: [{code, kind}], locales: [{code, nativeName, isRtl}], currencies: [{code, minorUnit, symbol}] }`, cached for an hour, ETag supported.
@@ -58,13 +59,16 @@ All `restaurants/:restaurantId/...` routes are scoped to the restaurant; item ro
 | GET / POST | `/v1/restaurants/:restaurantId/dishes` | OWNER, MANAGER | List / create |
 | GET / PATCH / DELETE | `/v1/dishes/:dishId` | OWNER, MANAGER | Read / update (optional `If-Match`) / archive |
 | PUT | `/v1/dishes/:dishId/recipe` | OWNER, MANAGER | Replace the recipe steps |
+| PUT / DELETE | `/v1/dishes/:dishId/photo` | OWNER, MANAGER | Add or replace / remove the dish photo |
+| PUT | `/v1/restaurants/:restaurantId/categories/order` | OWNER, MANAGER | Reorder the categories |
+| PUT | `/v1/categories/:categoryId/dishes/order` | OWNER, MANAGER | Reorder the dishes of a category |
 | GET | `/v1/dishes/:dishId/preview?view=cook|customer` | any staff | The dual view of one dish |
 | GET | `/v1/branches/:branchId/stockouts` | any staff | Dishes sold out at a branch |
 | PUT / DELETE | `/v1/branches/:branchId/stockouts/:dishId` | any staff | Mark sold out / restock (`200`, `data: []`, idempotent) |
 
 ### Bodies
 
-**Station** `{ name: 1..120, sortOrder: 0..32000 (default 0) }` (unique name per restaurant, `409`).
+**Station** `{ name: 1..120, sortOrder: 0..32000 (default 0) }` (unique name among the restaurant's stations that are not removed, `409`).
 
 **Category** `{ sortOrder?, translations: [{ locale, name }] }`: 1 to 5 translations, unique locales, **must include the restaurant's default language** (`422`).
 
@@ -93,6 +97,16 @@ to protect against overwriting someone else's edit: a stale version is `409 VERS
 
 **Recipe** `PUT { steps: [{ instruction: 3..500 chars, durationSeconds?: 1..86400 }] }` up to 30 steps; step numbers are the array positions. Cook-only data, so it does not invalidate the guest-menu cache.
 
+### Order
+`PUT { ids: [uuid, ...] }`, first comes first. The list must name **exactly** the categories (or the category's dishes) that exist now; otherwise `422` ("The list has changed"), so a
+screen that is out of date cannot drop or duplicate anything. One `UPDATE` statement, whatever the length.
+
+### Dish photos
+`PUT { image: "data:image/jpeg|png|webp;base64,..." }`, at most 240,000 characters: clients shrink pictures before sending. The first bytes must match the declared type (`422`).
+The picture goes to Cloudinary when `CLOUDINARY_URL` is set; otherwise, or when the upload fails, it is kept in `dish_photos` and served from
+`/v1/public/dish-photos/:photoId` (immutable, cached for a year: a new picture gets a new address). Either way `imagePath` on the dish is the address to show. The upload happens
+outside the database transaction, and a replaced or removed Cloudinary asset is deleted. Both routes return the dish.
+
 ### GET /v1/dishes/:dishId/preview
 Query `view` (required: `cook` or `customer`), `locale` (optional), `quantity` (cook view, integer 1..50, default 1).
 
@@ -110,8 +124,8 @@ Dishes of another restaurant: `404`.
 
 ## Cache and events
 Every write above queues, after commit: Redis invalidation of `menu:{restaurantId}` and a `menu.updated` (or `menu.stockout_changed`) broadcast to all branch menu rooms.
-Audit actions: `station.*`, `category.*`, `ingredient.*`, `dish.create|update|recipe|archive|sold_out|restocked` (price changes record `priceFrom` and `priceTo`).
+Audit actions: `station.*`, `category.*`, `ingredient.*`, `dish.create|update|recipe|photo|photo_removed|reorder|archive|sold_out|restocked` (price changes record `priceFrom` and `priceTo`).
 
 ## Tested by
-`04_catalog.sh` (99+ checks): derived allergens follow ingredient edits at once, Urdu and fallback, ETag/304, 0-query warm hits, query count independent of dish count, validation matrix,
+`04_catalog.sh` (143 checks): ordering, photos, derived allergens follow ingredient edits at once, Urdu and fallback, ETag/304, 0-query warm hits, query count independent of dish count, validation matrix,
 cross-tenant references, `If-Match`, cook/customer views, archiving rules, stockouts per branch, RBAC.

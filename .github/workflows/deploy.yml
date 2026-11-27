@@ -1,0 +1,60 @@
+# Deploys a release to your server: push a tag such as v1.2.0 (or run it by hand from the Actions tab).
+# The server runs exactly what you would run by hand: back up the database, check out the release, `bash deploy/up.sh`
+# (builds, migrates, restarts what changed, verifies). Nothing happens until these repository secrets exist:
+#   DEPLOY_HOST     server name or IP          DEPLOY_USER  SSH user allowed to run docker
+#   DEPLOY_SSH_KEY  private key for that user  DEPLOY_PATH  folder holding the clone, e.g. /opt/tablesync
+# First set up the server once by hand (deploy/README.md, "First deployment on a server"); this workflow only upgrades it.
+name: Deploy
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Tag or commit to deploy
+        required: true
+
+permissions:
+  contents: read
+
+# One deployment at a time; a newer one waits instead of interrupting a migration.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # A GitHub environment, so deployments can require an approval and keep their own secrets.
+    environment: production
+    env:
+      REF: ${{ inputs.ref || github.ref_name }}
+      HOST: ${{ secrets.DEPLOY_HOST }}
+    steps:
+      - name: Check the deployment settings
+        run: |
+          if [ -z "$HOST" ]; then
+            echo "::warning::DEPLOY_HOST is not set; nothing to deploy to. See the comment at the top of deploy.yml."
+            exit 1
+          fi
+      - name: Upgrade the server
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          APP_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          # Values are passed as arguments, never pasted into the remote script, so no input can change what runs.
+          ssh -i ~/.ssh/deploy "$USER@$HOST" bash -s -- "$APP_PATH" "$REF" <<'REMOTE'
+            set -euo pipefail
+            cd "$1"
+            git fetch --tags --force origin
+            commit="$(git rev-parse --verify "$2^{commit}")"
+            bash deploy/backup.sh
+            git checkout --force --detach "$commit"
+            BUILD_ID="$commit" bash deploy/up.sh
+          REMOTE

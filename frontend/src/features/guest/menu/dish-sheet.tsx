@@ -3,13 +3,15 @@
 import { Minus, Plus, ShoppingBasket } from 'lucide-react';
 import { useState } from 'react';
 import { CodeChips } from '@/components/shared/allergen-chips';
+import { DishPhoto } from '@/components/shared/dish-photo';
 import { Money } from '@/components/shared/money';
+import { SpiceLevel } from '@/components/shared/spice-level';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { SafetyBadge, SpiceLevel } from '@/features/guest/menu/dish-card';
+import { SafetyBadge } from '@/features/guest/menu/dish-card';
 import type { DishSafety } from '@/features/guest/dish-safety';
 import { MAX_LINE_QUANTITY, useCartStore } from '@/stores/cart-store';
 import type { MenuDish } from '@/api';
@@ -39,6 +41,7 @@ function DishForm({ dish, safety, guestAllergens, onDone }: { dish: MenuDish; sa
 
   return (
     <>
+      {dish.imagePath && <DishPhoto src={dish.imagePath} name={dish.name} className="aspect-video w-full shrink-0 rounded-t-3xl" />}
       <SheetHeader>
         <SheetTitle className="pr-8 text-xl">{dish.name}</SheetTitle>
         <SheetDescription>{dish.description}</SheetDescription>

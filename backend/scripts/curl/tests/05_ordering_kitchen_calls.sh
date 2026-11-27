@@ -65,7 +65,15 @@ as waiter; req DELETE "/v1/branches/$CLIFTON/stockouts/$DISH_NAAN" >/dev/null
 T="$W_TOKEN"; req POST /v1/guest/orders "{\"clientUuid\":\"$(uuid)\",\"items\":[{\"dishId\":\"$DISH_KARAHI\",\"quantity\":1,\"omissions\":[\"$KARAHI_CHICKEN\"]}]}"; expect_status 422 "a core ingredient cannot be omitted"; expect_code OMISSION_NOT_ALLOWED "core ingredient"
 T="$A_TOKEN"; req POST /v1/guest/orders "{\"clientUuid\":\"$(uuid)\",\"items\":[{\"dishId\":\"$DISH_KABAB\",\"quantity\":1,\"note\":\"well done\",\"omissions\":[\"$KABAB_ONION\"]}]}"; expect_status 201 "a removable ingredient can be omitted"
 expect_json '.items[0].omissions' "[\"$KABAB_ONION\"]" "omission recorded"; ORDER_OMIT=$(jv .id)
-T="$B_TOKEN"; req POST /v1/guest/orders "{\"clientUuid\":\"$(uuid)\",\"items\":$(one "$DISH_KARAHI")}"; expect_status 201 "second guest orders"; ORDER_B=$(jv .id)
+section "Prices shown offline are checked, never silently changed"
+T="$W_TOKEN"; req POST /v1/guest/orders "{\"clientUuid\":\"$(uuid)\",\"items\":[{\"dishId\":\"$DISH_KARAHI\",\"quantity\":1,\"expectedUnitPriceMinor\":140000},{\"dishId\":\"$DISH_KABAB\",\"quantity\":1}]}"
+expect_status 409 "an order built from an old price is refused"; expect_code PRICE_CHANGED "price changed"
+expect_json '[0].prices' "[{\"dishId\":\"$DISH_KARAHI\",\"unitPriceMinor\":145000}]" "the current price of exactly the changed dish is returned"
+req GET "/v1/guest/orders?limit=50"; expect_json .items.length 0 "nothing was saved"
+req POST /v1/guest/orders "{\"clientUuid\":\"$(uuid)\",\"items\":[{\"dishId\":\"$DISH_KARAHI\",\"quantity\":1,\"expectedUnitPriceMinor\":-1}]}"; expect_status 400 "a negative expected price is malformed"
+B_CLIENT=$(uuid)
+T="$B_TOKEN"; req POST /v1/guest/orders "{\"clientUuid\":\"$B_CLIENT\",\"items\":[{\"dishId\":\"$DISH_KARAHI\",\"quantity\":1,\"expectedUnitPriceMinor\":145000}]}"; expect_status 201 "second guest orders at the price shown"; ORDER_B=$(jv .id)
+req POST /v1/guest/orders "{\"clientUuid\":\"$B_CLIENT\",\"items\":[{\"dishId\":\"$DISH_KARAHI\",\"quantity\":1,\"expectedUnitPriceMinor\":1}]}"; expect_status 200 "a retry of an accepted order is a replay, whatever it says about prices"; expect_json .id "$ORDER_B" "same order"
 
 section "Allergen warnings are flagged, never silently dropped"
 T="$A_TOKEN"; req POST /v1/guest/orders "{\"clientUuid\":\"$(uuid)\",\"items\":$(one "$DISH_PEANUT")}"
@@ -125,9 +133,9 @@ as kitchen; req GET "/v1/branches/$CLIFTON/kds"; expect_body_lacks "$ITEM1" "ser
 T="$A_TOKEN"; req GET "/v1/guest/orders"; expect_body_has SERVED "guest tracker shows SERVED"
 
 section "The database refuses an impossible kitchen state even if the API were bypassed"
-out=$(docker exec tablesync-db-1 psql -U tablesync -d tablesync -c "UPDATE order_items SET ready_at = now() WHERE id = (SELECT id FROM order_items WHERE started_at IS NULL AND ready_at IS NULL LIMIT 1)" 2>&1)
+out=$(docker exec tablesync-db-1 psql -U tablesync -d "$DB_NAME" -c "UPDATE order_items SET ready_at = now() WHERE id = (SELECT id FROM order_items WHERE started_at IS NULL AND ready_at IS NULL LIMIT 1)" 2>&1)
 [[ "$out" == *"ck_item_times"* ]] && pass "CHECK ck_item_times blocks ready-without-started" || fail "CHECK constraint" "$out"
-out=$(docker exec tablesync-db-1 psql -U tablesync -d tablesync -c "UPDATE order_items SET quantity = 99 WHERE id = (SELECT id FROM order_items LIMIT 1)" 2>&1)
+out=$(docker exec tablesync-db-1 psql -U tablesync -d "$DB_NAME" -c "UPDATE order_items SET quantity = 99 WHERE id = (SELECT id FROM order_items LIMIT 1)" 2>&1)
 [[ "$out" == *"ck_item_values"* ]] && pass "CHECK ck_item_values blocks quantity above 50" || fail "CHECK constraint" "$out"
 
 section "Cancel versus start: a database row lock decides, never both"

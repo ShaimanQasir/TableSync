@@ -6,11 +6,14 @@ import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { EmptyState } from '@/components/shared/empty-state';
 import { FadeIn } from '@/components/shared/fade-in';
 import { LoadingButton } from '@/components/shared/loading-button';
+import { NameDialog } from '@/components/shared/name-dialog';
+import { AddTile } from '@/components/shared/add-tile';
 import { PageHeader } from '@/components/shared/page-header';
 import { QueryBoundary } from '@/components/shared/query-boundary';
+import { RemoveButton } from '@/components/shared/remove-button';
 import { TableTile } from '@/components/shared/table-model/table-tile';
 import { Button } from '@/components/ui/button';
-import { AreaFormDialog } from '@/features/staff/tables/area-form-dialog';
+import { GuestAccess } from '@/features/staff/tables/guest-access';
 import { PrintSheet } from '@/features/staff/tables/print-sheet';
 import { centreOf, QrReveal, type QrTarget } from '@/features/staff/tables/qr-reveal';
 import { TableFormDialog } from '@/features/staff/tables/table-form-dialog';
@@ -24,6 +27,8 @@ type Editor =
   | { kind: 'rename-area'; area: Area }
   | { kind: 'new-table'; areaId: string }
   | { kind: 'edit-table'; table: FloorTable };
+
+const AREA_FIELD = { description: 'Areas group tables the way your room is laid out.', label: 'Area name', placeholder: 'Rooftop' };
 
 /** "T9" after "T8": the first free number following the highest one in use. */
 const nextLabel = (tables: FloorTable[]): string =>
@@ -65,6 +70,7 @@ function Manager({ branchId, restaurantName, areas }: { branchId: string; restau
             </>
           }
         />
+        <GuestAccess />
         {areas.length === 0 && <EmptyState icon={LayoutGrid} title="No areas yet" description="Start by adding an area, then put tables in it." />}
         {areas.map((area, index) => (
           <FadeIn key={area.id} index={index} className="space-y-3">
@@ -74,14 +80,7 @@ function Manager({ branchId, restaurantName, areas }: { branchId: string; restau
                 <span className="mr-2 text-sm text-muted-foreground">{area.tables.length} table{area.tables.length === 1 ? '' : 's'}</span>
                 <Button variant="ghost" size="icon-sm" aria-label={`Rename area ${area.name}`} onClick={() => setEditor({ kind: 'rename-area', area })}><Pencil /></Button>
                 {area.tables.length === 0 && (
-                  <ConfirmDialog
-                    trigger={<Button variant="ghost" size="icon-sm" aria-label={`Remove area ${area.name}`}><Trash2 className="text-destructive" /></Button>}
-                    title={`Remove the area ${area.name}?`}
-                    description="It disappears from the floor plan."
-                    confirmLabel="Remove area"
-                    destructive
-                    onConfirm={() => actions.removeArea.mutate(area.id)}
-                  />
+                  <RemoveButton label={`Remove area ${area.name}`} description="It disappears from the floor plan." confirmLabel="Remove area" onConfirm={() => actions.removeArea.mutate(area.id)} />
                 )}
               </div>
               <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
@@ -99,14 +98,7 @@ function Manager({ branchId, restaurantName, areas }: { branchId: string; restau
                     }
                   />
                 ))}
-                <button
-                  type="button"
-                  onClick={() => setEditor({ kind: 'new-table', areaId: area.id })}
-                  aria-label={`Add a table to ${area.name}`}
-                  className="flex min-h-44 flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed text-sm text-muted-foreground transition-colors hover:border-brand hover:bg-brand/5 hover:text-brand focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                >
-                  <Plus className="size-7" /> Add table
-                </button>
+                <AddTile label="Add table" aria-label={`Add a table to ${area.name}`} onClick={() => setEditor({ kind: 'new-table', areaId: area.id })} />
               </div>
             </section>
           </FadeIn>
@@ -128,11 +120,11 @@ function Manager({ branchId, restaurantName, areas }: { branchId: string; restau
       />
 
       {editor?.kind === 'new-area' && (
-        <AreaFormDialog title="Add an area" submitLabel="Add area" pending={actions.createArea.isPending} onClose={close}
+        <NameDialog title="Add an area" {...AREA_FIELD} submitLabel="Add area" pending={actions.createArea.isPending} onClose={close}
           onSubmit={(name) => actions.createArea.mutate({ name }, { onSuccess: close })} />
       )}
       {editor?.kind === 'rename-area' && (
-        <AreaFormDialog title="Rename area" submitLabel="Save" initialName={editor.area.name} pending={actions.renameArea.isPending} onClose={close}
+        <NameDialog title="Rename area" {...AREA_FIELD} submitLabel="Save" initialName={editor.area.name} pending={actions.renameArea.isPending} onClose={close}
           onSubmit={(name) => actions.renameArea.mutate({ areaId: editor.area.id, name }, { onSuccess: close })} />
       )}
       {editor?.kind === 'new-table' && (

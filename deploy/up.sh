@@ -23,6 +23,14 @@ docker info >/dev/null 2>&1 || { echo "The Docker daemon is not running (or this
 
 bash deploy/init-env.sh "${init_args[@]+"${init_args[@]}"}"
 
+# Versions the web app's offline worker, so phones that installed the app pick up every deployment.
+if [ -z "${BUILD_ID:-}" ]; then
+  BUILD_ID="$(git rev-parse --short=12 HEAD 2>/dev/null || echo local)"
+  # Uncommitted changes (or no git at all) still get an id of their own.
+  git diff --quiet HEAD 2>/dev/null || BUILD_ID="$BUILD_ID-$(date +%s)"
+  export BUILD_ID
+fi
+
 docker compose config -q
 docker compose up -d --build --wait --remove-orphans
 if [ "$demo" = true ]; then

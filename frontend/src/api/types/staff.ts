@@ -115,15 +115,6 @@ export interface StaffMember {
   joinedAt: string;
 }
 
-export interface AdminDish {
-  id: string;
-  priceMinor: number;
-  spiceLevel: number;
-  version: number;
-  archived: boolean;
-  translations: { locale: string; name: string; description: string | null }[];
-}
-
 export interface RestaurantDetail {
   id: string;
   slug: string;

@@ -24,11 +24,9 @@ test.describe('table code scanner', () => {
       await page.getByRole('link', { name: 'Scan your table' }).click();
       await expect(page).toHaveURL(/\/scan$/);
       await expect(page.getByText('Table found')).toBeVisible({ timeout: 20_000 });
-      await expect(page).toHaveURL(new RegExp(`localhost:\\d+/r/demo-cafe/t/${table.qrToken}$`));
-      await page.getByLabel('Your name').fill('Scanner');
-      await page.getByLabel('Table code').fill(table.joinCode);
-      await page.getByRole('button', { name: /Start ordering/ }).click();
-      await expect(page).toHaveURL(/\/guest\/menu$/);
+      // Straight to this table's menu, on this app (not the address printed in the code), with nothing to type.
+      await expect(page).toHaveURL(/localhost:\d+\/guest\/menu$/);
+      await expect(page.getByText(`Table ${table.label}`, { exact: true })).toBeVisible();
       await page.getByRole('link', { name: 'Scan another table code' }).click();
       await expect(page).toHaveURL(/\/scan$/);
     } finally {
@@ -43,7 +41,8 @@ test.describe('table code scanner', () => {
     await expect(page).toHaveURL(/\/scan$/);
   });
 
-  test('without camera permission it explains why, and a photo of the code still works', async ({ page }) => {
+  test('without camera permission it explains why, and a photo of the code still works', async ({ page, request }) => {
+    const table = await createLiveTable(request);
     await page.addInitScript(() => {
       navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('Permission denied', 'NotAllowedError'));
       navigator.permissions.query = () => Promise.resolve({ state: 'denied' } as PermissionStatus);
@@ -55,17 +54,20 @@ test.describe('table code scanner', () => {
     const picker = page.getByLabel('Choose a photo of the table code');
     await picker.setInputFiles({ name: 'blank.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64') });
     await expect(page.getByText('No QR code found in that picture')).toBeVisible();
-    await picker.setInputFiles(await photo('https://printed-cards.example/r/demo-cafe/t/DEMO-CLIFTON-T1'));
-    await expect(page).toHaveURL(/\/r\/demo-cafe\/t\/DEMO-CLIFTON-T1$/);
-    await expect(page.getByText('Table T1')).toBeVisible();
+    await picker.setInputFiles(await photo(`https://printed-cards.example/r/demo-cafe/t/${table.qrToken}`));
+    await expect(page).toHaveURL(/\/guest\/menu$/);
+    await expect(page.getByText(`Table ${table.label}`, { exact: true })).toBeVisible();
+    await table.cleanup();
   });
 
-  test('on an insecure address it offers the photo route instead of a broken camera', async ({ page }) => {
+  test('on an insecure address it offers the photo route instead of a broken camera', async ({ page, request }) => {
+    const table = await createLiveTable(request);
     // Browsers remove navigator.mediaDevices on plain http pages (other than localhost).
     await page.addInitScript(() => Object.defineProperty(navigator, 'mediaDevices', { value: undefined }));
     await page.goto('/scan');
     await expect(page.getByText('The live camera needs https')).toBeVisible();
-    await page.getByLabel('Choose a photo of the table code').setInputFiles(await photo('http://192.168.1.20/r/demo-cafe/t/DEMO-CLIFTON-T2'));
-    await expect(page).toHaveURL(/\/r\/demo-cafe\/t\/DEMO-CLIFTON-T2$/);
+    await page.getByLabel('Choose a photo of the table code').setInputFiles(await photo(`http://192.168.1.20/r/demo-cafe/t/${table.qrToken}`));
+    await expect(page).toHaveURL(/\/guest\/menu$/);
+    await table.cleanup();
   });
 });

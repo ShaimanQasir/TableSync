@@ -9,7 +9,6 @@ export const HTTP_CACHE_KEY = 'http-cache';
 export interface HttpCacheOptions {
   visibility: 'public' | 'private';
   maxAgeSec: number;
-  staleWhileRevalidateSec?: number;
 }
 
 /** Adds a content-hash ETag and Cache-Control to a GET route, and answers If-None-Match with 304 Not Modified. */
@@ -29,9 +28,8 @@ export class HttpCacheInterceptor implements NestInterceptor {
     return next.handle().pipe(
       map((body) => {
         const etag = `W/"${createHash('sha1').update(JSON.stringify(body)).digest('base64url')}"`;
-        const swr = options.staleWhileRevalidateSec ? `, stale-while-revalidate=${options.staleWhileRevalidateSec}` : '';
         res.setHeader('ETag', etag);
-        res.setHeader('Cache-Control', `${options.visibility}, max-age=${options.maxAgeSec}${swr}`);
+        res.setHeader('Cache-Control', `${options.visibility}, max-age=${options.maxAgeSec}`);
         res.vary('Accept-Language');
         if (req.header('if-none-match')?.split(',').map((t) => t.trim()).includes(etag)) {
           res.status(304);

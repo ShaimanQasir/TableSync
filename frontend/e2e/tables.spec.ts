@@ -72,8 +72,19 @@ test.describe('table management', () => {
   test('the code in the picture opens this table for a guest', async ({ browser }) => {
     const guest = await (await browser.newContext()).newPage();
     await guest.goto(new URL(guestUrl).pathname);
-    await expect(guest.getByText(`Table ${label}`)).toBeVisible();
+    await expect(guest).toHaveURL(/\/guest\/menu$/);
+    await expect(guest.getByText(`Table ${label}`, { exact: true })).toBeVisible();
     await guest.context().close();
+
+    // The scan seated the table: the waiter closes it so the manager can go on editing.
+    await page.goto('/staff');
+    await page.getByRole('button', { name: new RegExp(`^Table ${label},`) }).click();
+    await page.getByRole('button', { name: new RegExp(`Close table ${label}`) }).click();
+    await page.getByRole('button', { name: 'Close table', exact: true }).click();
+    await expect(page.getByText('Table closed').first()).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: new RegExp(`^Table ${label}, 5 seats, Free`) })).toBeVisible();
+    await page.goto('/staff/tables');
   });
 
   test('edits the seats, and the drawing follows', async () => {

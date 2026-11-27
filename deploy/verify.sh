@@ -43,6 +43,8 @@ fi
 get() { curl -sS --max-time 10 "${curl_opts[@]}" "$@"; }
 
 [ "$(get -o /dev/null -w '%{http_code}' "$base/login" 2>/dev/null)" = 200 ] && ok "web app answers at $base" || bad "web app does not answer at $base"
+manifest="$(get "$base/manifest.webmanifest" 2>/dev/null)"; worker="$(get -D - -o /dev/null "$base/sw.js" 2>/dev/null)"
+case "$manifest$worker" in *'"start_url"'*[Cc]ache-[Cc]ontrol:\ no-cache*) ok "the app is installable and its offline worker is served uncached" ;; *) bad "app manifest or offline worker missing" ;; esac
 ready="$(get "$base/health/ready" 2>/dev/null)"
 case "$ready" in *'"database":"up"'*'"redis":"up"'*) ok "API is ready (database and Redis up)" ;; *) bad "API readiness failed: ${ready:-no answer}" ;; esac
 reference="$(get "$base/v1/reference" 2>/dev/null)"

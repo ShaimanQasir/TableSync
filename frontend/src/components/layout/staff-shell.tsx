@@ -7,6 +7,7 @@ import { useState, type ReactNode } from 'react';
 import { BranchSwitcher } from '@/components/layout/branch-switcher';
 import { navFor, type NavItem } from '@/components/layout/staff-nav';
 import { UserMenu } from '@/components/layout/user-menu';
+import { ConnectionBanner } from '@/components/shared/connection-banner';
 import { Logo } from '@/components/shared/logo';
 import { ThemeToggle } from '@/components/shared/theme-toggle';
 import { Button } from '@/components/ui/button';
@@ -67,6 +68,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
             <UserMenu />
           </div>
         </header>
+        <ConnectionBanner audience="staff" />
         <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 p-4 sm:p-6">{children}</main>
       </div>
 

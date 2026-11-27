@@ -7,4 +7,6 @@ export const env = {
    * An empty value means "the page's own origin", which the Docker build sets: behind one reverse proxy any domain works.
    */
   socketUrl: process.env.NEXT_PUBLIC_SOCKET_URL ?? 'http://localhost:3001',
+  /** Identifies this build; the offline worker is versioned with it (set in next.config.ts). */
+  buildId: process.env.NEXT_PUBLIC_BUILD_ID ?? 'dev',
 } as const;

@@ -1,0 +1,130 @@
+# Every push and pull request: the whole test pyramid against real PostgreSQL, Redis and Mailpit, then the production images.
+#   api     route rules, domain unit tests, ~970 API checks (curl suites), the Cloudinary integration against a local stand-in
+#   web     type check, lint, unit tests, production build, every browser test (offline mode included) against the real API
+#   images  the three production Docker images build
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '24.15.0'
+  # The suites expect the local development stack: database on 5433, Redis on 6380, Mailpit on 1025/8025.
+  DATABASE_URL: postgresql://tablesync:tablesync_dev@localhost:5433/tablesync
+  REDIS_URL: redis://localhost:6380
+  # Test runs never upload to a real image service.
+  CLOUDINARY_URL: ''
+
+jobs:
+  api:
+    name: API
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Start PostgreSQL, Redis and Mailpit
+        run: docker compose up -d --wait
+      - name: Configure the API
+        run: cp apps/api/.env.example apps/api/.env
+      - run: npm run build
+      - run: npm run check:routes
+      - name: Domain unit and property tests
+        run: npm test
+      - name: Migrate and load the demo data
+        run: npm run db:migrate && npm run db:seed
+      - name: Start the API
+        run: |
+          (cd apps/api && nohup node dist/main.js > "$RUNNER_TEMP/api.log" 2>&1 &)
+          curl -sf --retry 30 --retry-delay 1 --retry-connrefused http://localhost:3001/health/ready
+      - name: Every API endpoint (curl suites)
+        run: npm run test:curl
+      - name: Cloudinary integration (local stand-in)
+        run: npm run test:cloudinary
+      - name: API log
+        if: failure()
+        run: tail -n 300 "$RUNNER_TEMP/api.log"
+
+  web:
+    name: Web app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - name: Install and build the backend (the web app uses its shared contracts)
+        working-directory: backend
+        run: npm ci && npm run build
+      - name: Install the web app
+        working-directory: frontend
+        run: npm ci
+      - name: Type check, lint and unit tests
+        working-directory: frontend
+        run: npm run typecheck && npm run lint && npm test
+      - name: Production build
+        working-directory: frontend
+        env:
+          BUILD_ID: ${{ github.sha }}
+        run: npm run build
+      - name: Start the backend with demo data
+        working-directory: backend
+        run: |
+          docker compose up -d --wait
+          cp apps/api/.env.example apps/api/.env
+          npm run db:migrate && npm run db:seed
+          (cd apps/api && nohup node dist/main.js > "$RUNNER_TEMP/api.log" 2>&1 &)
+          curl -sf --retry 30 --retry-delay 1 --retry-connrefused http://localhost:3001/health/ready
+      - name: Browser tests (installed Chrome)
+        working-directory: frontend
+        run: npx playwright test
+      - name: Test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: frontend/test-results
+          retention-days: 7
+      - name: API log
+        if: failure()
+        run: tail -n 300 "$RUNNER_TEMP/api.log"
+
+  images:
+    name: Docker images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build, start and verify the production stack (the same one command a server runs)
+        env:
+          BUILD_ID: ${{ github.sha }}
+        run: bash deploy/up.sh --demo
+      - name: Stack logs
+        if: failure()
+        run: docker compose logs --tail 200
+      - name: Clean up
+        if: always()
+        run: docker compose down -v

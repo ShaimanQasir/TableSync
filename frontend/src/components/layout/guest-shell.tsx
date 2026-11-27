@@ -4,10 +4,13 @@ import { BellRing, Receipt, ScanLine, ScrollText, UtensilsCrossed } from 'lucide
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { ConnectionBanner } from '@/components/shared/connection-banner';
+import { CartBar } from '@/features/guest/menu/cart-sheet';
 import { Logo } from '@/components/shared/logo';
 import { ThemeToggle } from '@/components/shared/theme-toggle';
 import { buttonVariants } from '@/components/ui/button';
 import { ROUTES } from '@/config/routes';
+import { useOrderOutbox } from '@/hooks/use-order-outbox';
 import { useRealtime } from '@/hooks/use-realtime';
 import { cn } from '@/lib/utils';
 import { useGuestStore } from '@/stores/guest-store';
@@ -25,6 +28,7 @@ export function GuestShell({ children }: { children: ReactNode }) {
   const token = useGuestStore((s) => s.token);
   const join = useGuestStore((s) => s.join);
   useRealtime(token, 'guest');
+  useOrderOutbox();
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-2xl flex-col">
@@ -39,7 +43,10 @@ export function GuestShell({ children }: { children: ReactNode }) {
           <ThemeToggle />
         </div>
       </header>
+      <ConnectionBanner audience="guest" />
       <main className="flex-1 space-y-5 px-4 pb-28 pt-5">{children}</main>
+      {/* On every guest screen, so an order sent back by the restaurant is noticed wherever the guest is. */}
+      <CartBar />
       <nav aria-label="Guest navigation" className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/90 backdrop-blur">
         <ul className="mx-auto grid max-w-2xl grid-cols-4">
           {TABS.map(({ href, label, icon: Icon }) => {

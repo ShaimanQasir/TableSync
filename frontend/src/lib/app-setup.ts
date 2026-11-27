@@ -2,6 +2,8 @@ import { configureApi } from '@/api';
 import { env } from '@/config/env';
 import { GUEST_COOKIE, STAFF_COOKIE, writeMarker } from '@/config/session-cookies';
 import { notify } from '@/lib/notify';
+import { warmOfflineCache } from '@/lib/pwa';
+import { getQueryClient } from '@/lib/query-client';
 import { selectActiveRole, useAuthStore } from '@/stores/auth-store';
 import { useGuestStore } from '@/stores/guest-store';
 
@@ -29,4 +31,13 @@ export function setupApp(): void {
   };
   useAuthStore.subscribe(syncStaffCookie);
   useGuestStore.subscribe((state) => writeMarker(GUEST_COOKIE, state.token ? '1' : null));
+
+  // A visit that ends takes its saved data with it; signing in or sitting down makes the screens of that person work offline.
+  useGuestStore.subscribe((state, previous) => {
+    if (previous.token && !state.token) getQueryClient().removeQueries({ queryKey: ['guest'] });
+    if (!previous.token && state.token) warmOfflineCache('guest');
+  });
+  useAuthStore.subscribe((state, previous) => {
+    if (previous.status !== 'authenticated' && state.status === 'authenticated') warmOfflineCache('staff');
+  });
 }

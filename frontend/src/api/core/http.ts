@@ -32,6 +32,7 @@ export interface RequestOptions {
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 const MESSAGE_NETWORK = 'Cannot reach the server. Check your connection and try again.';
+const MESSAGE_OFFLINE = 'You are offline. Try again when you are connected.';
 const MESSAGE_UNEXPECTED = 'The server sent an unexpected response.';
 
 let host: ApiHost | undefined;
@@ -61,6 +62,9 @@ async function send<T>(method: Method, path: string, options: RequestOptions, to
   if (token) headers.Authorization = `Bearer ${token}`;
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
 
+  // The device itself reports no connection: fail at once instead of waiting for a timeout.
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new ApiError(MESSAGE_OFFLINE, 0, 'NETWORK');
+
   let response: Response;
   try {
     response = await fetch(buildUrl(path, options.query), {
@@ -83,14 +87,19 @@ async function send<T>(method: Method, path: string, options: RequestOptions, to
   return { data: parsed.data as T, message: parsed.message };
 }
 
-/** Exchanges the httpOnly refresh cookie for a new access token. Concurrent callers share one request. */
+/**
+ * Exchanges the httpOnly refresh cookie for a new access token. Concurrent callers share one request.
+ * Resolves to null when the server refuses (the session is over). When the server cannot be reached it throws instead and
+ * keeps the session: a kitchen tablet that loses Wi-Fi for a minute must not be signed out.
+ */
 export function refreshStaffToken(): Promise<string | null> {
   return once('refresh-staff-token', async () => {
     try {
       const { data } = await send<{ accessToken: string }>('POST', '/auth/refresh', { auth: 'none', body: {} }, null);
       config().setStaffToken(data.accessToken);
       return data.accessToken;
-    } catch {
+    } catch (error) {
+      if (error instanceof ApiError && error.retryable) throw error;
       config().setStaffToken(null);
       return null;
     }
@@ -107,6 +116,7 @@ async function execute<T>(method: Method, path: string, options: RequestOptions)
     } catch (error) {
       // An expired access token is renewed once, silently, and the request is repeated.
       if (!(error instanceof ApiError) || error.status !== 401 || options.auth !== 'staff' || error.code === 'TOKEN_REUSED') throw error;
+      // A refresh that could not reach the server throws its network error, which leaves the session alone.
       const fresh = await refreshStaffToken();
       if (!fresh) throw error;
       result = await send<T>(method, path, options, fresh);

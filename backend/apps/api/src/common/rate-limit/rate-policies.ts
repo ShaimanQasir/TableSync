@@ -10,6 +10,10 @@ export interface RatePolicy {
 export const RATE_POLICIES = {
   default: { limit: 300, windowSec: 60, key: 'principal' },
   publicRead: { limit: 120, windowSec: 60, key: 'ip' },
+  // Every guest of a venue shares its public IP: each menu change makes all their phones ask again (answered from cache),
+  // and a menu loads one picture per dish.
+  menu: { limit: 1200, windowSec: 60, key: 'ip' },
+  media: { limit: 1200, windowSec: 60, key: 'ip' },
   login: { limit: 5, windowSec: 60, key: 'ip+email' },
   refresh: { limit: 30, windowSec: 60, key: 'ip' },
   // Guests of one venue share the Wi-Fi's public IP, so this must tolerate a busy evening; 120/min still makes join-code guessing infeasible.

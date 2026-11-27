@@ -5,6 +5,7 @@
 #   expect_* / summary       -> assertions with a final pass/fail report
 
 BASE="${BASE:-http://localhost:3001}"
+DB_NAME="${DB_NAME:-tablesync}"   # the database the API under test uses (for the few checks made directly in SQL)
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RUN_DIR="${CURL_RUN_DIR:-$(mktemp -d)}"
 mkdir -p "$RUN_DIR/tokens"

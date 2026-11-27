@@ -34,7 +34,7 @@ test.describe('one request at a time', () => {
     }
   });
 
-  test('a flaky connection does not lose or duplicate an order: the same order id is sent again', async ({ page, request }) => {
+  test('a dropped connection does not lose or duplicate an order: it is resent by itself with the same order id', async ({ page, request }) => {
     const table = await createLiveTable(request);
     try {
       await joinAsGuest(page, table, 'Flaky');
@@ -55,9 +55,10 @@ test.describe('one request at a time', () => {
       });
 
       await page.getByRole('button', { name: 'Send order' }).click();
-      await expect(page.getByText(/could not confirm that your order arrived/i)).toBeVisible();
-      await page.getByRole('button', { name: 'Send order' }).click();
       await expect(page).toHaveURL(/\/guest\/orders$/);
+      // The first send was cut off; the outbox sends it again a moment later without the guest doing anything.
+      await expect(page.getByText('Order sent to the restaurant')).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Orders not sent yet' })).toHaveCount(0);
 
       expect(sent).toHaveLength(2);
       expect(sent[1].clientUuid).toBe(sent[0].clientUuid);

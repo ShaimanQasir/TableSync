@@ -49,7 +49,7 @@ Documented line by line in [`.env.example`](../.env.example). The important ones
 | `JWT_ACCESS_SECRET`, `JWT_GUEST_SECRET`, `REFRESH_TOKEN_PEPPER` | at least 32 characters, all different; the API refuses to start otherwise |
 | `BOOTSTRAP_*` | first owner, restaurant, branch, tax rates and number of tables; used once, ignored when the restaurant exists |
 | `MAIL_TRANSPORT`, `SMTP_URL`, `MAIL_FROM` | receipt email: `log` prints them in the API log, `smtp` sends them |
-| `CLOUDINARY_URL`, `CLOUDINARY_FOLDER` | where table QR pictures are uploaded; empty keeps them in the database. After editing run `docker compose up -d` |
+| `CLOUDINARY_URL`, `CLOUDINARY_FOLDER` | where table QR pictures and dish photos are uploaded; empty keeps them in the database. After editing run `docker compose up -d` |
 | `TABLESYNC_VERSION` | image tag; set a release number to keep older builds for rollback |
 
 ## Operating it
@@ -118,6 +118,23 @@ Demo accounts and their published password are in the [frontend README](../front
 - Secrets live only in `.env` (git-ignored, excluded from image builds by `.dockerignore`). The API refuses placeholder or duplicated secrets in production.
 - Postgres and Redis require passwords even on the internal network; Redis is memory-capped and never writes to disk.
 - Use a firewall (for example `ufw allow 22,80,443/tcp`) and keep the host patched; Docker publishes ports around some firewalls, which is why only 80/443 are published at all.
+
+## Continuous integration and deployment
+
+**CI** (`.github/workflows/ci.yml`, every push and pull request): the API job runs the route rules, domain tests, every curl suite and the Cloudinary
+integration against real PostgreSQL, Redis and Mailpit; the web job runs type checks, lint, unit tests, the production build and every browser test
+(offline mode included); the images job runs `bash deploy/up.sh --demo` on a fresh machine, which builds the three images, boots the stack and verifies it.
+
+**CD** (`.github/workflows/deploy.yml`): pushing a tag such as `v1.2.0` (or running the workflow by hand) connects to your server over SSH, backs up the
+database, checks out that release and runs `bash deploy/up.sh`. Set it up once:
+
+1. Deploy the server by hand once (above), from a git clone.
+2. In the GitHub repository, *Settings > Environments*, create `production` (optionally require an approval), and add the secrets
+   `DEPLOY_HOST`, `DEPLOY_USER` (a user allowed to run docker), `DEPLOY_SSH_KEY` (its private key) and `DEPLOY_PATH` (the clone, for example `/opt/tablesync`).
+3. Release: `git tag v1.0.0 && git push origin v1.0.0`.
+
+Each build carries an id (`BUILD_ID`, the commit by default) that versions the web app's offline worker: phones that installed the app are offered the new
+version ("A new version of TableSync is ready") and switch when they tap *Refresh*, never in the middle of an order.
 
 ## Troubleshooting
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { CloudOff } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -16,7 +17,7 @@ export function StaffGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const status = useAuthStore((s) => s.status);
   const role = useAuthStore(selectActiveRole);
-  useRestoreStaffSession();
+  const { unreachable } = useRestoreStaffSession();
 
   useEffect(() => {
     if (status === 'anonymous') router.replace(`${ROUTES.login}?next=${encodeURIComponent(pathname)}`);
@@ -28,6 +29,11 @@ export function StaffGate({ children }: { children: ReactNode }) {
     return (
       <div className="grid min-h-screen place-items-center p-6" aria-busy="true">
         <div className="w-full max-w-sm space-y-3">
+          {unreachable && (
+            <p role="status" className="flex items-center gap-2 rounded-2xl border bg-card p-4 text-sm text-muted-foreground">
+              <CloudOff className="size-5 shrink-0" /> The server cannot be reached. You are still signed in; this page opens as soon as the connection is back.
+            </p>
+          )}
           <Skeleton className="h-10 w-40" />
           <Skeleton className="h-24 w-full rounded-2xl" />
           <Skeleton className="h-24 w-full rounded-2xl" />

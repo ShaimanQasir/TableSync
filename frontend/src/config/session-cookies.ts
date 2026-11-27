@@ -15,6 +15,11 @@ export function writeMarker(name: string, value: string | null): void {
     : `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${MAX_AGE_SEC}; SameSite=Lax`;
 }
 
+/** Reads one marker cookie in the browser. */
+export function readMarker(name: string): string | undefined {
+  return document.cookie.split('; ').find((part) => part.startsWith(`${name}=`))?.slice(name.length + 1);
+}
+
 /** The staff cookie carries the active role; anything unknown reads as signed out. */
 export const parseRole = (value: string | undefined): MemberRole | null => {
   const role = value ? decodeURIComponent(value) : null;

@@ -171,6 +171,40 @@ export class CatalogRepository {
     await this.db.dish.update({ where: { id }, data: { archivedAt: new Date(), rowVersion: { increment: 1 } } });
   }
 
+  // ── ordering (one statement however long the list) ──
+  async categoryIds(restaurantId: string): Promise<string[]> {
+    return (await this.db.menuCategory.findMany({ where: { restaurantId, archivedAt: null }, select: { id: true } })).map((c) => c.id);
+  }
+  async dishIdsOfCategory(categoryId: string): Promise<string[]> {
+    return (await this.db.dish.findMany({ where: { categoryId, archivedAt: null }, select: { id: true } })).map((d) => d.id);
+  }
+  async orderCategories(ids: string[]): Promise<void> {
+    await this.db.$executeRaw`UPDATE menu_categories c SET sort_order = (o.position - 1)::smallint
+      FROM unnest(${ids}::uuid[]) WITH ORDINALITY AS o(id, position) WHERE c.id = o.id`;
+  }
+  async orderDishes(ids: string[]): Promise<void> {
+    await this.db.$executeRaw`UPDATE dishes d SET sort_order = (o.position - 1)::smallint
+      FROM unnest(${ids}::uuid[]) WITH ORDINALITY AS o(id, position) WHERE d.id = o.id`;
+  }
+
+  // ── photos ──
+  photoContent(id: string) {
+    return this.db.dishPhoto.findUnique({ where: { id }, select: { mimeType: true, content: true } });
+  }
+  async createPhoto(dishId: string, photo: Omit<Prisma.DishPhotoUncheckedCreateInput, 'dishId' | 'content'> & { content: Buffer | null }): Promise<void> {
+    const { content, ...fields } = photo;
+    await this.db.dishPhoto.create({ data: { ...fields, dishId, ...(content ? { content: new Uint8Array(content) } : {}) } });
+  }
+  /** Deletes the dish's photo row and says which Cloudinary asset it pointed to. */
+  async deletePhoto(dishId: string): Promise<string | null> {
+    const photo = await this.db.dishPhoto.findUnique({ where: { dishId }, select: { publicId: true } });
+    if (photo) await this.db.dishPhoto.delete({ where: { dishId } });
+    return photo?.publicId ?? null;
+  }
+  async setImagePath(id: string, imagePath: string | null): Promise<void> {
+    await this.db.dish.update({ where: { id }, data: { imagePath, rowVersion: { increment: 1 } } });
+  }
+
   // ── stockouts (a row means the dish is sold out at that branch) ──
   listStockouts(branchId: string) {
     return this.db.branchDishStockout.findMany({ where: { branchId }, select: { dishId: true, markedAt: true } });

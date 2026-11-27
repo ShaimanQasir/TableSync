@@ -8,7 +8,14 @@ import { useGuestStore } from '@/stores/guest-store';
 
 export const useReference = () => useQuery({ queryKey: keys.reference, queryFn: publicApi.reference, staleTime: 60 * 60_000 });
 
-export const useTableLanding = (qrToken: string) => useQuery({ queryKey: keys.landing(qrToken), queryFn: () => publicApi.table(qrToken), retry: false });
+/** A table that waits for a waiter (code mode, not opened yet) is looked at again every few seconds. */
+export const useTableLanding = (qrToken: string) =>
+  useQuery({
+    queryKey: keys.landing(qrToken),
+    queryFn: () => publicApi.table(qrToken),
+    retry: false,
+    refetchInterval: ({ state }) => (state.data && !state.data.branch.selfOpenSessions && !state.data.sessionOpen ? 5000 : false),
+  });
 
 export function useMenu() {
   const join = useGuestStore((s) => s.join);

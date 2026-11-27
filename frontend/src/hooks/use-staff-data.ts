@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { adminApi, billingApi, callsApi, floorApi, kitchenApi, ordersApi, type AreaInput, type CreateTableInput, type UpdateTableInput } from '@/api';
+import { adminApi, billingApi, callsApi, floorApi, kitchenApi, ordersApi, publicApi, type AreaInput, type CreateTableInput, type UpdateTableInput } from '@/api';
 import { keys } from '@/hooks/query-keys';
 import { useAction } from '@/hooks/use-action';
 
@@ -23,6 +23,9 @@ export const useCallInbox = (branchId: string | null, state: 'open' | 'all') =>
 export const useStockouts = (branchId: string | null) =>
   useQuery({ queryKey: keys.stockouts(branchId ?? ''), queryFn: () => kitchenApi.stockouts(branchId as string), enabled: branchId !== null });
 
+/** The menu of one branch as guests see it; every role may read it. */
+export const useBranchMenu = (slug: string, branchId: string) => useQuery({ queryKey: keys.menu(slug, branchId), queryFn: () => publicApi.menu(slug, branchId) });
+
 export const useSessionDetail = (sessionId: string | null) =>
   useQuery({ queryKey: keys.session(sessionId ?? ''), queryFn: () => floorApi.session(sessionId as string), enabled: sessionId !== null });
 
@@ -32,14 +35,14 @@ export const useBill = (billId: string | null) =>
 export const useMembers = (restaurantId: string | null) =>
   useQuery({ queryKey: keys.members(restaurantId ?? ''), queryFn: () => adminApi.members(restaurantId as string), enabled: restaurantId !== null });
 
-export const useDishes = (restaurantId: string | null) =>
-  useQuery({ queryKey: keys.dishes(restaurantId ?? ''), queryFn: () => adminApi.dishes(restaurantId as string), enabled: restaurantId !== null });
-
 export const useQrCards = (branchId: string | null, enabled: boolean) =>
   useQuery({ queryKey: keys.qrCards(branchId ?? ''), queryFn: () => adminApi.qrCards(branchId as string), enabled: enabled && branchId !== null });
 
 export const useTableQr = (tableId: string | null) =>
   useQuery({ queryKey: keys.tableQr(tableId ?? ''), queryFn: () => floorApi.tableQr(tableId as string), enabled: tableId !== null });
+
+export const useSetSelfOpen = (branchId: string, restaurantId: string) =>
+  useAction((selfOpen: boolean) => adminApi.setSelfOpen(branchId, selfOpen), [keys.restaurant(restaurantId)]);
 
 /** A new code for one table; its picture and the printable cards are reloaded. */
 export const useReplaceQr = (tableId: string) => useAction(() => floorApi.replaceQr(tableId), [keys.tableQr(tableId), ['qr-cards']]);
@@ -85,6 +88,6 @@ export const useCallActions = (branchId: string) => ({
 });
 
 export const useStockoutActions = (branchId: string) => ({
-  markSoldOut: useAction((dishId: string) => kitchenApi.markSoldOut(branchId, dishId), [keys.stockouts(branchId), keys.kds(branchId)]),
-  restock: useAction((dishId: string) => kitchenApi.restock(branchId, dishId), [keys.stockouts(branchId)]),
+  markSoldOut: useAction((dishId: string) => kitchenApi.markSoldOut(branchId, dishId), [keys.stockouts(branchId), keys.kds(branchId), ['menu']]),
+  restock: useAction((dishId: string) => kitchenApi.restock(branchId, dishId), [keys.stockouts(branchId), ['menu']]),
 });

@@ -202,7 +202,7 @@ model Branch {
   taxRateBp         Int                  @default(0) @map("tax_rate_bp")
   serviceChargeBp   Int                  @default(0) @map("service_charge_bp")
   autoApproveOrders Boolean              @default(false) @map("auto_approve_orders")
-  selfOpenSessions  Boolean              @default(false) @map("self_open_sessions")
+  selfOpenSessions  Boolean              @default(true) @map("self_open_sessions")
   wifiSsid          String?              @map("wifi_ssid")
   wifiPassword      String?              @map("wifi_password")
   archivedAt        DateTime?            @map("archived_at") @db.Timestamptz(6)
@@ -252,7 +252,7 @@ model DiningTable {
   @@map("dining_tables")
 }
 
-enum QrImageStorage {
+enum ImageStorage {
   CLOUDINARY
   DATABASE
 }
@@ -262,7 +262,7 @@ model TableQrImage {
   diningTableId String         @id @map("dining_table_id") @db.Uuid
   targetUrl     String         @map("target_url")
   imageUrl      String         @map("image_url")
-  storage       QrImageStorage
+  storage       ImageStorage
   publicId      String?        @map("public_id")
   createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   diningTable   DiningTable    @relation(fields: [diningTableId], references: [id], onDelete: Cascade)
@@ -338,7 +338,8 @@ model Station {
   restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
   dishes       Dish[]
 
-  @@unique([restaurantId, name], map: "uq_stations_restaurant_name")
+  // Names are unique among active stations only (partial index uq_stations_restaurant_name, see the migrations).
+  @@index([restaurantId], map: "ix_stations_restaurant")
   @@map("stations")
 }
 
@@ -434,10 +435,25 @@ model Dish {
   steps        RecipeStep[]
   stockouts    BranchDishStockout[]
   orderItems   OrderItem[]
+  photo        DishPhoto?
 
   @@index([categoryId, sortOrder], map: "ix_dishes_category_sort")
   @@index([stationId], map: "ix_dishes_station")
   @@map("dishes")
+}
+
+/// A dish's photo. The address guests load it from is Dish.imagePath; database photos are served by id.
+model DishPhoto {
+  id        String       @id @db.Uuid
+  dishId    String       @unique @map("dish_id") @db.Uuid
+  storage   ImageStorage
+  mimeType  String       @map("mime_type")
+  content   Bytes?
+  publicId  String?      @map("public_id")
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  dish      Dish         @relation(fields: [dishId], references: [id], onDelete: Cascade)
+
+  @@map("dish_photos")
 }
 
 model DishTranslation {

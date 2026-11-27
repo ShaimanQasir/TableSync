@@ -6,6 +6,10 @@ export const ROUTES = {
   login: '/login',
   /** The in-app scanner for the QR code on a table. */
   scan: '/scan',
+  /** Where the installed app opens: it forwards to the screen of whoever is using it. */
+  start: '/start',
+  /** Shown by the offline worker for a screen that was never saved. */
+  offline: '/offline',
   staff: {
     floor: '/staff',
     orders: '/staff/orders',
@@ -49,5 +53,8 @@ export const HOME_BY_ROLE: Record<MemberRole, string> = {
   WAITER: ROUTES.staff.floor,
   KITCHEN: ROUTES.staff.kitchen,
 };
+
+/** Owners and managers change the menu, the floor plan and the team. */
+export const isManager = (role: MemberRole | null): boolean => role !== null && BOSS.includes(role);
 
 export const canOpen = (role: MemberRole | null, path: string): boolean => (role ? (STAFF_ACCESS[path]?.includes(role) ?? true) : false);

@@ -7,10 +7,19 @@ const API_ORIGIN = process.env.API_ORIGIN ?? 'http://localhost:3001';
 /** The shared contracts package lives next door in backend/, so the bundler and the file tracer must be allowed to read outside frontend/. */
 const MONOREPO_ROOT = resolve(import.meta.dirname, '..');
 
+/**
+ * One id per build (CI can pass BUILD_ID, for example the commit). The offline worker is versioned with it, so every deploy
+ * reaches installed phones. Stored in the environment so the build's worker processes, which load this file again, agree.
+ */
+process.env.BUILD_ID ||= Date.now().toString(36);
+const BUILD_ID = process.env.BUILD_ID;
+
 const nextConfig: NextConfig = {
   output: 'standalone',
   outputFileTracingRoot: MONOREPO_ROOT,
   poweredByHeader: false,
+  generateBuildId: () => BUILD_ID,
+  env: { NEXT_PUBLIC_BUILD_ID: BUILD_ID },
   transpilePackages: ['@tablesync/contracts'],
   turbopack: {
     root: MONOREPO_ROOT,
@@ -22,6 +31,14 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      {
+        // The offline worker must always be checked for a new version, never served from a cache.
+        source: '/sw.js',
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+          { key: 'Service-Worker-Allowed', value: '/' },
+        ],
+      },
       {
         source: '/:path*',
         headers: [

@@ -14,6 +14,7 @@ import { BillPanel } from '@/features/staff/floor/bill-panel';
 import { keys } from '@/hooks/query-keys';
 import { useAction } from '@/hooks/use-action';
 import { useSessionDetail } from '@/hooks/use-staff-data';
+import { useStaffContext } from '@/hooks/use-staff-context';
 import type { FloorTable } from '@/api';
 
 /** Everything a waiter does for one table: seat the party, see who is there, run the bill, close the table. */
@@ -39,9 +40,12 @@ export function TableSheet({ table, branchId, onClose }: { table: FloorTable | n
 
 function FreeTable({ table, branchId }: { table: FloorTable; branchId: string }) {
   const open = useAction(floorApi.openTable, [keys.floor(branchId)]);
+  const { branch } = useStaffContext();
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">This table is free. Open it to get a join code the guests can use after scanning the QR code.</p>
+      <p className="text-sm text-muted-foreground">
+        This table is free. {branch?.selfOpenSessions ? 'It opens by itself when a guest scans its QR code; open it yourself to take an order for guests without a phone.' : 'Open it to get a join code the guests can use after scanning the QR code.'}
+      </p>
       <LoadingButton loading={open.isPending} onClick={() => open.mutate(table.id)}><DoorOpen /> Open table</LoadingButton>
     </div>
   );
@@ -50,18 +54,21 @@ function FreeTable({ table, branchId }: { table: FloorTable; branchId: string })
 function OpenTable({ table, sessionId, branchId }: { table: FloorTable; sessionId: string; branchId: string }) {
   const session = useSessionDetail(sessionId);
   const close = useAction(floorApi.closeSession, [keys.floor(branchId), keys.session(sessionId)]);
+  const { branch } = useStaffContext();
 
   return (
     <QueryBoundary query={session}>
       {(data) => (
         <>
-          <section className="space-y-2 rounded-2xl border bg-accent/40 p-4">
-            <p className="flex items-center gap-1.5 text-sm font-medium"><KeyRound className="size-4 text-brand" /> Join code</p>
-            <div className="flex items-center justify-between gap-3">
-              <span className="font-mono text-3xl font-semibold tracking-[0.3em]">{data.joinCode}</span>
-              <CopyButton value={data.joinCode} />
-            </div>
-          </section>
+          {branch && !branch.selfOpenSessions && (
+            <section className="space-y-2 rounded-2xl border bg-accent/40 p-4">
+              <p className="flex items-center gap-1.5 text-sm font-medium"><KeyRound className="size-4 text-brand" /> Join code</p>
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-mono text-3xl font-semibold tracking-[0.3em]">{data.joinCode}</span>
+                <CopyButton value={data.joinCode} />
+              </div>
+            </section>
+          )}
 
           <section className="space-y-2">
             <h3 className="text-sm font-medium">Guests ({data.guests.length})</h3>

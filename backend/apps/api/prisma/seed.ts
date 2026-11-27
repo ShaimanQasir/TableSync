@@ -1,7 +1,9 @@
+import { existsSync, readFileSync } from 'node:fs';
 import argon2 from 'argon2';
 import { DEFAULT_TABLE_SEATS } from '@tablesync/contracts';
 import { connect, seedBranch, seedId, seedReference, seedRestaurant, seedUser } from './seed-lib';
-import { CATEGORIES, DISHES, INGREDIENTS, PASSWORD, STATIONS } from './seed-data';
+import { CATEGORIES, DISHES, INGREDIENTS, PASSWORD, POPULARITY, STATIONS } from './seed-data';
+import { seedHistory } from './seed-history';
 
 const prisma = connect();
 
@@ -70,6 +72,28 @@ async function seedMenu(restaurantId: string, tag: string) {
   }
 }
 
+/**
+ * Openly licensed photos for the demo dishes (see prisma/demo-photos/CREDITS.md), kept in the database like an upload without
+ * Cloudinary. A dish that already has a photo keeps it: a manager's own upload is never replaced by the seed.
+ */
+async function seedPhotos(tag: string) {
+  let added = 0;
+  for (const key of Object.keys(DISHES)) {
+    const file = new URL(`./demo-photos/${key}.jpg`, import.meta.url);
+    if (!existsSync(file)) continue;
+    const dishId = seedId('dish', tag, key);
+    if (await prisma.dishPhoto.count({ where: { dishId } })) continue;
+    const id = seedId('photo', tag, key);
+    await prisma.$transaction([
+      prisma.dishPhoto.create({ data: { id, dishId, storage: 'DATABASE', mimeType: 'image/jpeg', content: readFileSync(file) } }),
+      // The same address the API gives an uploaded photo (DishPhotoService.photoPath).
+      prisma.dish.update({ where: { id: dishId }, data: { imagePath: `/v1/public/dish-photos/${id}` } }),
+    ]);
+    added += 1;
+  }
+  return added;
+}
+
 async function main() {
   // Demo accounts share a published password and tables have guessable QR tokens: never load them into production.
   if (process.env.NODE_ENV === 'production') throw new Error('Refusing to seed demo data when NODE_ENV=production');
@@ -108,7 +132,26 @@ async function main() {
     where: { restaurantId_userId: { restaurantId: demo, userId: former } }, update: { role: 'WAITER' }, create: { restaurantId: demo, userId: former, role: 'WAITER' },
   });
 
-  const counts = { users: await prisma.user.count(), dishes: await prisma.dish.count(), tables: await prisma.diningTable.count() };
+  const photos = await seedPhotos('demo');
+  const waiterId = seedId('user', 'waiter@democafe.test');
+  const dishes = Object.entries(DISHES).map(([key, d]) => ({ id: seedId('dish', 'demo', key), priceMinor: d.price, prepMinutes: d.prep, popularity: POPULARITY[key] ?? 1 }));
+  const history = [
+    await seedHistory(prisma, {
+      key: 'CLIFTON', branchId: clifton, timezone: 'Asia/Karachi', taxRateBp: 1600, serviceChargeBp: 500, occupancy: 0.55, dishes, waiterId,
+      tableIds: ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8'].map((label) => seedId('table', 'CLIFTON', label)),
+    }),
+    await seedHistory(prisma, {
+      key: 'EXPRESS', branchId: express, timezone: 'Asia/Karachi', taxRateBp: 1600, serviceChargeBp: 0, occupancy: 0.8, waiterId,
+      // The counter sells the quick dishes.
+      dishes: dishes.filter((d) => d.prepMinutes <= 12),
+      tableIds: ['C1', 'C2'].map((label) => seedId('table', 'EXPRESS', label)),
+    }),
+  ];
+
+  const counts = {
+    users: await prisma.user.count(), dishes: await prisma.dish.count(), tables: await prisma.diningTable.count(), photosAdded: photos,
+    pastVisits: history.reduce((n, h) => n + h.visits, 0), pastOrderLines: history.reduce((n, h) => n + h.items, 0),
+  };
   console.log(`Seed complete: ${JSON.stringify(counts)}. Staff password for every demo user: ${PASSWORD}`);
 }
 
